@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ECEAE2">
+<title>Punchly · Tactile Time Card &amp; Work Hours Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   PUNCHLY — REDESIGN & INTERACTIVE ANDROID PROTOTYPE (PIXEL 10a)
+   Metaphor: Tactile Mechanical Time Card + Precision Horology
+   - Cream cardstock surfaces, perforated stub tear lines, stamped status pills
+   - Electric Cobalt (#3530D4) brand seed + Signal Emerald (Work) + Warm Ochre (Break)
+   - Zero account, zero ads, local MediaStore auto-backup & math-guard safety
+   ============================================================================ */
+
+/* -------- 1. DESIGN TOKENS (LIGHT & DARK) -------- */
+:root {
+  color-scheme: light;
+  --bg: #ECEAE2;
+  --surface: #FFFFFF;
+  --card-paper: #FAF8F2;
+  --s2: #E2DFD5;
+  --s3: #CECAC0;
+  --ink: #141518;
+  --ink2: #44464D;
+  --muted: #70727A;
+  --line: rgba(20, 21, 24, .09);
+  --line2: rgba(20, 21, 24, .17);
+  --sh1: 0 1px 2px rgba(20,21,24,.06), 0 1px 1px rgba(20,21,24,.03);
+  --sh2: 0 26px 52px -24px rgba(20,21,24,.32), 0 6px 16px -6px rgba(20,21,24,.08);
+
+  /* Brand & Semantic Status Tokens (elevated from Punchly StatusColors) */
+  --brand: #3530D4;
+  --brand-soft: #E5E4FC;
+  --brand-ink: #1B187A;
+
+  --work: #118A56;
+  --work-on: #FFFFFF;
+  --work-c: #C4F2DA;
+  --work-ink: #053A22;
+
+  --brk: #BA6B00;
+  --brk-on: #FFFFFF;
+  --brk-c: #FFE4B0;
+  --brk-ink: #3E2200;
+
+  --stop: #C43228;
+  --stop-c: #FFDAD6;
+  --stop-ink: #570B06;
+
+  --nav-bg: rgba(236, 234, 226, .90);
+  --pixel-body: #17181B;
+  --pixel-rim: #3D4047;
+  --pixel-btn: #2B2E34;
+
+  --disp: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.32, 1.4, .58, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101114;
+  --surface: #1A1C21;
+  --card-paper: #1F2228;
+  --s2: #252830;
+  --s3: #343842;
+  --ink: #F4F2EB;
+  --ink2: #C8C6BE;
+  --muted: #8C8E96;
+  --line: rgba(255, 255, 255, .09);
+  --line2: rgba(255, 255, 255, .17);
+  --sh1: none;
+  --sh2: 0 28px 56px -24px rgba(0, 0, 0, .82);
+
+  --brand: #8D89FF;
+  --brand-soft: #26235E;
+  --brand-ink: #D8D6FF;
+
+  --work: #5CE09E;
+  --work-on: #04331C;
+  --work-c: #0E442A;
+  --work-ink: #B3F8D3;
+
+  --brk: #FFB84D;
+  --brk-on: #3D2300;
+  --brk-c: #543300;
+  --brk-ink: #FFE4B0;
+
+  --stop: #FF897D;
+  --stop-c: #5D1712;
+  --stop-ink: #FFDAD6;
+
+  --nav-bg: rgba(16, 17, 20, .90);
+  --pixel-body: #07080A;
+  --pixel-rim: #2F3239;
+  --pixel-btn: #23262C;
+}
+
+/* -------- 2. RESET & BASE -------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink);
+  -webkit-font-smoothing: antialiased; line-height: 1.48; overflow-x: hidden;
+  transition: background .25s var(--ease), color .25s var(--ease);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .42; cursor: default; }
+input, select { font: inherit; color: inherit; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+h1, h2, h3, p { margin: 0; font-weight: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic.sm { width: 16px; height: 16px; }
+.ic.xs { width: 14px; height: 14px; stroke-width: 2.2; }
+
+/* -------- 3. STICKY TOP NAVIGATION -------- */
+.top {
+  position: sticky; top: 0; z-index: 70; background: var(--nav-bg);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 20px; padding: 11px 26px;
+  overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+}
+.top::-webkit-scrollbar { display: none; }
+.top .lg { display: flex; align-items: center; gap: 9px; font-family: var(--disp); font-weight: 800; font-size: 21px; letter-spacing: -.03em; margin-right: 6px; text-decoration: none; }
+.top a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; transition: color .15s; }
+.top a:hover { color: var(--ink); }
+.top .tr { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.tgl { display: inline-flex; background: var(--s2); border-radius: 99px; padding: 3px; gap: 2px; }
+.tgl button { height: 28px; padding: 0 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.tgl button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--sh1); }
+
+/* -------- 4. PAGE ARCHITECTURE -------- */
+section.pg { max-width: 1260px; margin: 0 auto; padding: 76px 28px 12px; scroll-margin-top: 58px; }
+@media (max-width: 600px) { section.pg { padding: 52px 16px 8px; } }
+.pg h1 { font-family: var(--disp); font-size: clamp(48px, 7.2vw, 90px); line-height: .94; font-weight: 800; font-stretch: 86%; letter-spacing: -.042em; }
+.pg h2 { font-family: var(--disp); font-size: clamp(32px, 4.4vw, 50px); line-height: 1; font-weight: 780; letter-spacing: -.032em; margin-bottom: 12px; }
+.pg h3 { font-family: var(--disp); font-size: 21px; font-weight: 740; letter-spacing: -.018em; margin-bottom: 8px; }
+.lead { color: var(--ink2); font-size: 17.5px; max-width: 660px; line-height: 1.55; margin-bottom: 28px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--brand); margin-bottom: 12px; }
+.eyebrow i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 24px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 14.5px; text-decoration: none; transition: transform .15s var(--spring); }
+.btn:hover { transform: translateY(-2px); }
+.btn.brand { background: var(--brand); color: #FFFFFF; }
+[data-theme="dark"] .btn.brand { color: #0B0B14; }
+.btn.ghost { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line2); }
+.btn.sm { height: 38px; padding: 0 15px; font-size: 13px; border-radius: 19px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 42px; align-items: center; padding-top: 46px; }
+@media (max-width: 940px) { .hero { grid-template-columns: 1fr; } }
+.cta { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 26px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.facts span { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 17px; background: var(--surface); font-weight: 600; font-size: 13px; box-shadow: var(--sh1); }
+.facts span i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.herophone { display: grid; place-items: center; position: relative; }
+.herophone .pixel10a { transform: rotate(-2deg); transition: transform .4s var(--ease); }
+.herophone:hover .pixel10a { transform: rotate(0deg); }
+.herophone .tag2 { position: absolute; background: var(--surface); border-radius: 20px; padding: 12px 16px; box-shadow: var(--sh2); font-size: 12.5px; font-weight: 600; line-height: 1.3; z-index: 6; }
+.herophone .tag2 b { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: -.03em; }
+@media (max-width: 600px) { .herophone .tag2 { display: none; } .herophone .pixel10a { transform: none; } }
+
+/* Idea Strip & Comparison */
+.idea { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-radius: 28px; overflow: hidden; box-shadow: var(--sh1); }
+.idea > div { padding: 26px; border-right: 1px solid var(--line); }
+.idea > div:last-child { border: 0; }
+.idea p { color: var(--ink2); font-size: 14.5px; line-height: 1.55; }
+.idea .vis { height: 88px; margin-bottom: 16px; display: flex; align-items: center; }
+@media (max-width: 860px) { .idea { grid-template-columns: 1fr; } .idea > div { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+.box { background: var(--surface); border-radius: 26px; padding: 24px; box-shadow: var(--sh1); }
+ul.clean { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 14.5px; line-height: 1.5; color: var(--ink2); }
+ul.clean li { display: flex; gap: 10px; }
+ul.clean li::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); margin-top: 8px; }
+code { background: var(--s2); border-radius: 6px; padding: 2px 6px; font-size: 12.5px; font-family: var(--mono); }
+
+.tw { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th, table.t td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.t th { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+table.t tr:last-child td { border-bottom: 0; }
+.win { color: var(--work); font-weight: 700; }
+
+/* Store Graphics */
+.assets { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+@media (max-width: 920px) { .assets { grid-template-columns: 1fr; } }
+.acard { background: var(--surface); border-radius: 26px; padding: 18px; display: grid; gap: 12px; box-shadow: var(--sh1); }
+.acard canvas { display: block; max-width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); }
+.acard .meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.acard .meta b { color: var(--ink); font-size: 14px; display: block; }
+
+/* -------- 5. SCREEN GALLERY (HORIZONTAL BY FLOW) -------- */
+.flow { margin: 34px 0 18px; }
+.flow-h { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.flow > p { color: var(--muted); margin: 0 0 16px; max-width: 720px; font-size: 14.5px; }
+.shots { display: flex; gap: 24px; overflow-x: auto; padding: 8px 6px 26px; scroll-snap-type: x proximity; }
+.shots::-webkit-scrollbar { height: 7px; }
+.shots::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 99px; }
+
+.shot { flex: none; display: grid; gap: 10px; scroll-snap-align: start; width: 302px; }
+.shot .fr { width: 302px; height: 608px; position: relative; cursor: pointer; }
+.shot .fr > .pixel10a { transform: scale(.79); transform-origin: top left; position: absolute; transition: transform .2s var(--ease); }
+.shot .fr:hover > .pixel10a { transform: scale(.805); }
+.shot .cap { font-size: 13.5px; color: var(--ink2); line-height: 1.42; padding: 0 4px; }
+.shot .cap-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.shot .cap-h b { color: var(--ink); font-family: var(--disp); font-size: 15.5px; font-weight: 760; }
+.shot .snum { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 9px; background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 11px; font-weight: 700; flex: none; }
+.shot .open-lk { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+
+/* -------- 6. TRY IT LIVE -------- */
+.live { display: grid; grid-template-columns: auto 1fr; gap: 44px; align-items: start; }
+@media (min-width: 921px) and (max-height: 900px) {
+  .live .lp { width: 332px; height: 660px; }
+  .live .lp .pixel10a { transform: scale(.865); transform-origin: top left; }
+}
+@media (max-width: 920px) { .live { grid-template-columns: 1fr; } .live > .lp { justify-self: center; } }
+.simb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.simb button { height: 38px; padding: 0 14px; border-radius: 19px; background: var(--bg); font-weight: 650; font-size: 13px; box-shadow: inset 0 0 0 1.5px var(--line2); }
+.simb button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 9px; color: var(--ink2); font-size: 14.5px; }
+ol.steps b { color: var(--ink); }
+
+footer { max-width: 1260px; margin: 76px auto 0; padding: 28px 26px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 13.5px; flex-wrap: wrap; }
+
+/* ============================================================================
+   7. GOOGLE PIXEL 10a HARDWARE SKIN + REDESIGNED PUNCHLY IN-APP UI
+   ============================================================================ */
+.pixel10a {
+  width: 382px; padding: 11px; border-radius: 48px;
+  background: var(--pixel-body);
+  box-shadow: 0 36px 68px -34px rgba(20,21,24,.58), inset 0 0 0 2px var(--pixel-rim);
+  flex: none; position: relative;
+}
+.pixel10a::before { content: ""; position: absolute; right: -3px; top: 142px; width: 3px; height: 44px; border-radius: 0 3px 3px 0; background: var(--pixel-btn); }
+.pixel10a::after { content: ""; position: absolute; right: -3px; top: 204px; width: 3px; height: 84px; border-radius: 0 3px 3px 0; background: var(--pixel-btn); }
+
+.scr {
+  position: relative; width: 360px; height: 742px; border-radius: 38px;
+  overflow: hidden; background: var(--bg); display: flex; flex-direction: column;
+  font-family: var(--sans); color: var(--ink); line-height: 1.4; isolation: isolate;
+}
+.pixel10a.static .scr { pointer-events: none; }
+@media (max-width: 410px) {
+  .live .pixel10a { width: 340px; border-radius: 42px; padding: 9px; }
+  .live .scr { width: 322px; height: 694px; border-radius: 34px; }
+}
+
+.status { height: 38px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 5px 22px 0 24px; font-weight: 700; font-size: 13px; position: relative; }
+.status .cam { position: absolute; left: 50%; top: 12px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #08090B; box-shadow: inset 0 0 0 2px #1C1E24; }
+.status .r { display: flex; align-items: center; gap: 6px; }
+.gest { flex: none; height: 16px; display: grid; place-items: center; background: var(--gbg, var(--bg)); }
+.gest i { width: 108px; height: 4px; border-radius: 99px; background: var(--ink); opacity: .28; }
+
+.sc { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 15px 18px; scrollbar-width: none; display: flex; flex-direction: column; }
+.sc::-webkit-scrollbar { display: none; }
+.sc-fill { flex: 1; display: flex; flex-direction: column; }
+.mt-a { margin-top: auto; padding-top: 12px; }
+
+/* Header */
+.tp { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 10px; gap: 8px; }
+.tp .brand-word { display: flex; align-items: center; gap: 8px; }
+.tp .brand-title { font-family: var(--mono); font-size: 13.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.tp .date-pill { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--surface); padding: 6px 10px; border-radius: 99px; box-shadow: var(--sh1); }
+.ibtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--sh1); flex: none; }
+
+/* Tactile Punch-Card Stub (Hero Widget) */
+.stub {
+  position: relative; background: var(--card-paper); border-radius: 26px;
+  padding: 16px 16px 16px; box-shadow: var(--sh1), inset 0 0 0 1px var(--line);
+  margin-bottom: 14px; overflow: hidden;
+  transition: background .25s var(--ease);
+}
+.stub.work { background: linear-gradient(180deg, var(--work-c) 0%, var(--card-paper) 54%); }
+.stub.brk  { background: linear-gradient(180deg, var(--brk-c) 0%, var(--card-paper) 54%); }
+
+.stub-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.status-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+  background: var(--s2); color: var(--ink2);
+}
+.stub.work .status-chip { background: var(--work); color: var(--work-on); }
+.stub.brk  .status-chip { background: var(--brk); color: var(--brk-on); }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.75); } }
+.stub.work .status-dot, .stub.brk .status-dot { animation: pulse 1.6s infinite; }
+
+.stub-meta { display: flex; align-items: center; gap: 9px; }
+.stub-clock { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--ink2); }
+
+/* Big Tabular Timer */
+.big-dur { font-family: var(--mono); font-size: 38px; font-weight: 700; letter-spacing: -.04em; line-height: 1.05; margin: 12px 0 3px; color: var(--ink); }
+.big-dur small { font-size: 17px; font-weight: 600; color: var(--muted); margin: 0 6px 0 1px; }
+.sub-stamp { font-family: var(--mono); font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+/* Perforated Paper Tear Line with Side Notches */
+.perf { position: relative; height: 18px; margin: 12px -16px 10px; display: flex; align-items: center; }
+.perf::before, .perf::after { content: ""; width: 12px; height: 18px; background: var(--bg); flex: none; }
+.perf::before { border-radius: 0 9px 9px 0; box-shadow: inset -1px 0 0 var(--line); }
+.perf::after  { border-radius: 9px 0 0 9px; box-shadow: inset 1px 0 0 var(--line); }
+.perf i { flex: 1; height: 0; border-top: 1.5px dashed var(--line2); margin: 0 4px; }
+
+/* DayBand Timeline Bar */
+.band { height: 9px; border-radius: 99px; background: var(--s2); overflow: hidden; display: flex; gap: 1.5px; margin-bottom: 8px; }
+.band .w { background: var(--work); }
+.band .b { background: var(--brk); }
+.band .g { background: transparent; }
+.band-leg { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+.band-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.band-leg b { color: var(--ink); font-weight: 700; }
+.band-leg i { width: 7px; height: 7px; border-radius: 2px; }
+
+/* Tactile Stamp Buttons */
+.pbtn { width: 100%; height: 46px; border-radius: 16px; background: var(--ink); color: var(--bg); font-family: var(--sans); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; transition: transform .12s var(--ease); }
+.pbtn:active { transform: scale(.98); }
+.pbtn.work { background: var(--work); color: var(--work-on); }
+.pbtn.brand { background: var(--brand); color: #FFFFFF; }
+[data-theme="dark"] .pbtn.brand { color: #0B0B14; }
+.pbtn.brk-o { background: var(--brk-c); color: var(--brk-ink); }
+.pbtn.stop-o { background: var(--stop-c); color: var(--stop-ink); }
+.pbtn.lt { background: var(--surface); color: var(--ink); box-shadow: var(--sh1), inset 0 0 0 1px var(--line2); }
+.pbtn.bad { background: var(--stop); color: #FFFFFF; }
+.pbtn.sm { height: 40px; font-size: 13px; border-radius: 13px; }
+.btn-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Segmented Tabs (Day / Week / Month) */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--s2); border-radius: 14px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+.seg button { height: 34px; border-radius: 11px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--sh1); }
+
+/* Nav Row (< Today >) */
+.navrow { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 8px; }
+.navrow b { font-family: var(--disp); font-size: 17px; font-weight: 750; letter-spacing: -.02em; }
+.navrow .arrs { display: flex; gap: 5px; }
+.navrow button { width: 32px; height: 32px; border-radius: 10px; background: var(--surface); box-shadow: var(--sh1); display: grid; place-items: center; }
+
+/* Unified White Cards & Stamp Rows */
+.card { background: var(--surface); border-radius: 22px; padding: 4px 14px; box-shadow: var(--sh1); margin-bottom: 10px; }
+.card.pad { padding: 14px; }
+.srow { display: flex; align-items: center; gap: 11px; padding: 11px 0; cursor: pointer; }
+.srow + .srow { border-top: 1px solid var(--line); }
+.srow .bar-v { width: 4px; height: 26px; border-radius: 3px; flex: none; }
+.srow .mid { flex: 1; min-width: 0; }
+.srow .mid b { display: block; font-size: 13.5px; font-weight: 650; }
+.srow .mid small { font-family: var(--mono); font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.srow .tm { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+.srow .del { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.srow .del:hover { background: var(--stop-c); color: var(--stop-ink); }
+.card-foot { display: flex; justify-content: space-between; align-items: center; padding: 11px 0 8px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.card-foot b { color: var(--ink); font-weight: 700; }
+
+/* Week Bars with Target Guide */
+.wrow { display: flex; align-items: center; gap: 10px; padding: 9.5px 0; }
+.wrow + .wrow { border-top: 1px solid var(--line); }
+.wrow .wd { width: 48px; flex: none; line-height: 1.2; }
+.wrow .wd b { display: block; font-size: 12.5px; font-weight: 700; }
+.wrow .wd small { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.wbar { flex: 1; height: 8px; border-radius: 99px; background: var(--s2); overflow: hidden; display: flex; position: relative; }
+.wbar .w { background: var(--work); }
+.wbar .b { background: var(--brk); }
+.wrow .wh { width: 52px; text-align: right; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+
+/* Month Calendar Heatmap */
+.cal-hdr { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--muted); padding: 8px 0 6px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
+.cal-cell {
+  aspect-ratio: 1; border-radius: 10px; background: var(--s2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: var(--mono); transition: transform .1s;
+}
+.cal-cell.hit { background: var(--work-c); color: var(--work-ink); }
+.cal-cell.full { background: var(--work); color: var(--work-on); }
+.cal-cell.today { box-shadow: inset 0 0 0 2px var(--brand); }
+.cal-cell.sel { box-shadow: inset 0 0 0 2px var(--ink); transform: scale(1.04); }
+.cal-cell span { font-size: 11px; font-weight: 600; line-height: 1.1; }
+.cal-cell small { font-size: 9px; font-weight: 700; opacity: .9; }
+
+/* Sheets, Subscreens & Captcha Dialog */
+.scrim { position: absolute; inset: 0; z-index: 25; background: rgba(16, 17, 20, .48); display: flex; align-items: flex-end; }
+.scrim.mid { align-items: center; padding: 18px; }
+.sheet { width: 100%; max-height: 92%; overflow-y: auto; background: var(--bg); border-radius: 28px 28px 0 0; padding: 10px 16px 22px; scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
+.grab { width: 36px; height: 4px; border-radius: 3px; background: var(--s3); margin: 0 auto 12px; }
+.dialog { width: 100%; background: var(--surface); border-radius: 24px; padding: 18px; box-shadow: var(--sh2); }
+.subscr { position: absolute; inset: 38px 0 16px; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
+.subscr-hd { display: flex; align-items: center; gap: 10px; padding: 4px 16px 10px; flex: none; }
+.subscr-hd span { font-family: var(--mono); font-size: 13.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.subscr-bd { flex: 1; overflow-y: auto; padding: 2px 15px 18px; scrollbar-width: none; }
+.subscr-bd::-webkit-scrollbar { display: none; }
+
+.set-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; width: 100%; text-align: left; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row .ico { width: 34px; height: 34px; border-radius: 11px; background: var(--s2); display: grid; place-items: center; flex: none; }
+.set-row .mid { flex: 1; min-width: 0; }
+.set-row .mid b { display: block; font-size: 13.5px; font-weight: 650; }
+.set-row .mid small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
+
+.field { width: 100%; height: 42px; border-radius: 13px; border: 0; background: var(--surface); padding: 0 12px; font-size: 13.5px; font-weight: 600; outline: 0; box-shadow: inset 0 0 0 1.5px var(--line2); color: var(--ink); }
+.field:focus { box-shadow: inset 0 0 0 2px var(--brand); }
+.fl { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 2px 5px; }
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.type-pill { padding: 9px 10px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line2); font-size: 12.5px; font-weight: 650; display: flex; align-items: center; gap: 7px; }
+.type-pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.type-pill i { width: 7px; height: 7px; border-radius: 50%; }
+
+.empty-bx { text-align: center; padding: 30px 10px; }
+.empty-bx b { display: block; font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
+.empty-bx small { color: var(--muted); font-size: 12.5px; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 26px; z-index: 40; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+
+<!-- ==================== STICKY TOPBAR ==================== -->
+<nav class="top" aria-label="Page sections">
+  <a class="lg" href="#brand"><span id="toplogo"></span>Punchly</a>
+  <a href="#concept">Redesign Concept</a>
+  <a href="#assets">Icon &amp; Banner</a>
+  <a href="#screens">All Screens</a>
+  <a href="#live">Try It Live</a>
+  <a href="#privacy">Backup &amp; Privacy</a>
+  <span class="tr">
+    <span class="tgl" role="group" aria-label="Theme">
+      <button type="button" data-tb="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+      <button type="button" data-tb="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+    </span>
+    <a class="btn sm brand" href="#live">Try Live App</a>
+  </span>
+</nav>
+
+<main>
+<!-- ==================== 1. HERO ==================== -->
+<section class="pg hero" id="brand">
+  <div>
+    <div class="eyebrow"><i></i>Android Time Card · Complete Redesign</div>
+    <h1>Clock in.<br>Break clean.<br>Own your hours.</h1>
+    <p class="lead"><strong>Punchly</strong> turns a plain work tracker into a tactile mechanical time card. One thumb tap to punch in, start break, or clock out—with a perforated stub, live shift ribbon, target ring, and private local backups.</p>
+    <div class="cta">
+      <a class="btn brand" href="#live">Try Live Pixel 10a Prototype</a>
+      <a class="btn ghost" href="#screens">Browse Every Screen</a>
+    </div>
+    <div class="facts">
+      <span><i style="--c:var(--work)"></i>Live HH:MM:SS Shift Stub</span>
+      <span><i style="--c:var(--brk)"></i>Work &amp; Break Timeline</span>
+      <span><i style="--c:var(--brand)"></i>Day · Week · Month Views</span>
+      <span><i style="--c:var(--ink)"></i>Zero Account · MediaStore Backup</span>
+    </div>
+  </div>
+  <div class="herophone">
+    <div class="tag2" style="left:-8px;top:66px"><span style="color:var(--work)">On the clock</span><b>6h 42m 18s</b></div>
+    <div id="heroPhone"></div>
+    <div class="tag2" style="right:-6px;bottom:84px"><span style="color:var(--brand)">Daily Target</span><b>84% of 8.0h</b></div>
+  </div>
+</section>
+
+<!-- ==================== 2. REDESIGN CONCEPT ==================== -->
+<section class="pg" id="concept">
+  <h2>What the Redesign Elevates</h2>
+  <p class="lead">Kept 100% of Punchly’s lightweight single-device Hive + MediaStore architecture, while upgrading visual hierarchy, tactile cardstock craft, and everyday usability.</p>
+  <div class="idea">
+    <div>
+      <div class="vis" id="visStub"></div>
+      <h3>1. Tactile Punch-Stub Card</h3>
+      <p>Replaced the plain flat card with a perforated paper stub that shifts tint softly with your shift state—emerald when clocked in, warm ochre on break, calm ivory when punched out.</p>
+    </div>
+    <div>
+      <div class="vis" id="visBand"></div>
+      <h3>2. Smarter Week &amp; Month Grids</h3>
+      <p>Added a dashed 8.0h target marker across the Week bars and made every Month heatmap tile clickable so tapping any past date opens that day’s stamps right away.</p>
+    </div>
+    <div>
+      <div class="vis" id="visSafe"></div>
+      <h3>3. Friction-Free Edits &amp; Guarded Deletes</h3>
+      <p>Tap any stamp to fix time down to the exact second, delete with instant Undo, or export/import JSON backups—while keeping the signature math check (`a + b = ?`) before wiping data.</p>
+    </div>
+  </div>
+
+  <div class="box tw" style="margin-top:22px">
+    <h3>Current Flutter App vs. Redesign Highlights</h3>
+    <table class="t">
+      <thead><tr><th>Area</th><th>Current (`punchly/lib`)</th><th>Redesigned Experience</th></tr></thead>
+      <tbody>
+        <tr><td><b>App Icon &amp; Identity</b></td><td>Generic white stopwatch on purple square</td><td class="win">Notched punch-card slot + precision clock mark (instantly reads "Punch Card")</td></tr>
+        <tr><td><b>Punch Card Stub</b></td><td>Standard rounded M3 card + dashed divider</td><td class="win">Perforated paper stub with side notches, pulsing status pill &amp; state tint</td></tr>
+        <tr><td><b>Month Calendar</b></td><td>Static read-only grid showing hours</td><td class="win">Interactive 3-tier heatmap (partial / target met / today ring) — tap any day to inspect</td></tr>
+        <tr><td><b>Week Summary</b></td><td>Horizontal bars with totals only</td><td class="win">Daily target guide line + Work/Break split bars + Total, Days, Avg</td></tr>
+        <tr><td><b>Delete Stamp UX</b></td><td>Instant delete snackbar</td><td class="win">Instant delete + 1-tap UNDO toast; Math puzzle guard retained for Clear Data</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ==================== 3. PLAY STORE GRAPHICS ==================== -->
+<section class="pg" id="assets">
+  <h2>App Icon &amp; Feature Graphic</h2>
+  <p class="lead">Rendered at exact Google Play Store pixel sizes (`512×512` and `1024×500`). Click PNG to download directly.</p>
+  <div class="assets">
+    <div class="acard">
+      <canvas id="iconCanvas" width="512" height="512" style="width:246px;height:246px"></canvas>
+      <div class="meta"><div><b>App Icon</b>512 × 512 px</div><button class="btn sm" onclick="dlCanvas('iconCanvas','punchly-icon-512x512.png')">Download PNG</button></div>
+    </div>
+    <div class="acard">
+      <canvas id="featCanvas" width="1024" height="500" style="width:100%;max-width:650px"></canvas>
+      <div class="meta"><div><b>Feature Graphic</b>1024 × 500 px</div><button class="btn sm" onclick="dlCanvas('featCanvas','punchly-feature-1024x500.png')">Download PNG</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. COMPLETE SCREEN GALLERY ==================== -->
+<section class="pg" id="screens">
+  <div class="eyebrow"><i></i>Google Pixel 10a · Full Flow Gallery</div>
+  <h2>Every Screen, Organized by Flow</h2>
+  <p class="lead">Scroll horizontally inside any row. Click any Pixel 10a screen to jump straight to that state in the live interactive prototype below.</p>
+  <div id="galleryMount"></div>
+</section>
+
+<!-- ==================== 5. TRY IT LIVE ==================== -->
+<section class="pg" id="live">
+  <div class="eyebrow"><i></i>Interactive Prototype</div>
+  <h2>Try It Live</h2>
+  <p class="lead">Live ticking shift timer, Day / Week / Month views, clickable Month cells, manual stamps, Settings target ring, JSON export, and Math Confirmation.</p>
+  <div class="live">
+    <div class="lp"><div class="pixel10a"><div class="scr" id="liveScr"></div></div></div>
+    <div>
+      <div class="box">
+        <h3>Try These Actions</h3>
+        <ol class="steps" style="margin-top:10px">
+          <li><b>Punch In / Break / Out:</b> Watch the live <code>HH:MM:SS</code> counter tick every second, the Target Ring fill, and the Day Timeline Ribbon update in real time.</li>
+          <li><b>Switch Day · Week · Month:</b> Open <b>Month</b> and tap any worked date to jump directly to its stamps in <b>Day</b> view.</li>
+          <li><b>Edit or Add Manual Stamp:</b> Tap any row in Today’s list (or <b>+ Add a stamp manually</b>) to change type, hour, minute, or exact second.</li>
+          <li><b>Settings &amp; Safety Guard:</b> Tap the gear icon to adjust the <b>Daily target (`1h–16h`)</b>, download a real <code>punchly-backup.json</code> file, or test the <b>Math Puzzle (`a + b = ?`)</b> before clearing data.</li>
+        </ol>
+      </div>
+      <div class="box" style="margin-top:16px">
+        <h3>Quick States &amp; Presets</h3>
+        <div class="simb">
+          <button type="button" onclick="loadSample('work')">On the Clock (Active)</button>
+          <button type="button" onclick="loadSample('brk')">On Break</button>
+          <button type="button" onclick="loadSample('out')">Punched Out (Done)</button>
+          <button type="button" onclick="loadSample('empty')">Empty Fresh Install</button>
+          <button type="button" onclick="S.tab='week';renderLive()">Week View</button>
+          <button type="button" onclick="S.tab='month';renderLive()">Month Heatmap</button>
+          <button type="button" onclick="S.sub='settings';renderLive()">Settings &amp; Backup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 6. PRIVACY & PLAY POLICY ==================== -->
+<section class="pg" id="privacy">
+  <h2>Privacy &amp; Backup Architecture</h2>
+  <p class="lead">Honest, offline-first storage designed to pass Google Play Data Safety cleanly with zero unnecessary permissions.</p>
+  <div class="split">
+    <div class="box">
+      <h3>What Stays on Your Phone</h3>
+      <ul class="clean" style="margin-top:10px">
+        <li><b>Zero Accounts, Zero Cloud Servers:</b> All stamps live inside your device’s local Hive box (`punchclock`).</li>
+        <li><b>Rolling Local Auto-Backup:</b> Saves `punchly-backup.json` to `Download/Punchly` via Android MediaStore (`API 30+` needs zero storage permissions) so data survives uninstall.</li>
+        <li><b>Full Portability:</b> Export &amp; share JSON backups anytime, or import a backup with schema validation (`parseBackupJson`).</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Google Play Safety &amp; Destructive Guards</h3>
+      <ul class="clean" style="margin-top:10px">
+        <li><b>Zero Sensitive Permissions:</b> Never asks for GPS location, background tracking, contacts, or camera.</li>
+        <li><b>Math Puzzle Guard:</b> Both <i>Delete backup files</i> and <i>Clear all data</i> require solving a randomized sum (`a + b = ?`) so accidental taps never wipe work history.</li>
+        <li><b>Plain-Text Disclosure:</b> Sample data in this HTML preview runs strictly in browser memory until reloaded.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span><strong>Punchly</strong> · Tactile Time Card &amp; Work Hours Tracker · Redesigned from <code>/Users/rutvijpatel/StudioProjects/punchly</code></span>
+  <span>Google Pixel 10a Prototype · Light &amp; Dark Theme · Interactive HTML</span>
+</footer>
+<script>
+/* ============================================================================
+   PUNCHLY ENGINE — EXACT DART PARITY (day_stats.dart + time_format.dart)
+   ============================================================================ */
+
+function brandSvg(sz = 28) {
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect width="64" height="64" rx="16" fill="#3530D4"/>
+    <path d="M18 11H26.5A5.5 5.5 0 0 0 37.5 11H46A4 4 0 0 1 50 15V50A4 4 0 0 1 46 54H18A4 4 0 0 1 14 50V15A4 4 0 0 1 18 11Z" fill="#FAF8F2"/>
+    <circle cx="32" cy="36" r="12.5" stroke="#141518" stroke-width="2.6" fill="#FFFFFF"/>
+    <path d="M32 28.5V36L37.5 39" stroke="#141518" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="43.5" cy="21" r="4" fill="#118A56"/>
+  </svg>`;
+}
+
+const IC = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  left: '<path d="M15 18l-6-6 6-6"/>',
+  right: '<path d="M9 18l6-6-6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  folderX: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/>',
+  minus: '<path d="M5 12h14"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>'
+};
+const ic = (n, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const LABELS = { in: 'Punch in', break_start: 'Break start', break_end: 'Break end', out: 'Punch out' };
+
+function dayKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function isSameDay(a, b) { return dayKey(a) === dayKey(b); }
+function addDays(d, n) { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+function startOfWeek(d) { const wd = (d.getDay() + 6) % 7; const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - wd); return x; }
+function fmtTime(ms) {
+  const d = new Date(ms); let h = d.getHours(); const ap = h < 12 ? 'AM' : 'PM';
+  h = h % 12 === 0 ? 12 : h % 12;
+  return `${pad2(h)}:${pad2(d.minute || d.getMinutes())}:${pad2(d.getSeconds())} ${ap}`;
+}
+function durHMS(ms) {
+  if (ms <= 0) return '0h 00m 00s';
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 3600)}h ${pad2(Math.floor((s % 3600) / 60))}m ${pad2(s % 60)}s`;
+}
+function durShort(ms) { return (ms / 3600000).toFixed(2) + 'h'; }
+function splitHms(ms) {
+  const s = ms <= 0 ? 0 : Math.floor(ms / 1000);
+  return { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
+
+function computeDayStats(all, d, refNow = Date.now()) {
+  const dk = dayKey(d);
+  const ev = all.filter(e => dayKey(new Date(e.t)) === dk).sort((a, b) => a.t - b.t);
+  let worked = 0, brk = 0, shiftActive = false, onBreak = false, last = 0;
+  const segs = [];
+  function closeOpen(at) {
+    if (at <= last) return;
+    if (onBreak) { brk += at - last; segs.push({ kind: 'brk', start: last, end: at }); }
+    else if (shiftActive) { worked += at - last; segs.push({ kind: 'work', start: last, end: at }); }
+  }
+  for (const e of ev) {
+    if (e.type === 'in') { closeOpen(e.t); shiftActive = true; onBreak = false; last = e.t; }
+    else if (e.type === 'break_start') { closeOpen(e.t); onBreak = true; last = e.t; }
+    else if (e.type === 'break_end') { closeOpen(e.t); onBreak = false; last = e.t; }
+    else if (e.type === 'out') { closeOpen(e.t); shiftActive = false; onBreak = false; last = e.t; }
+  }
+  const isOpen = shiftActive || onBreak;
+  if (isOpen && isSameDay(d, new Date(refNow))) closeOpen(refNow);
+  const state = !shiftActive ? 'out' : (onBreak ? 'brk' : 'work');
+  return { ev, worked, brk, state, segs, first: ev.length ? ev[0].t : null, last: ev.length ? ev[ev.length - 1].t : null };
+}
+
+/* -------- SAMPLE DATA GENERATOR (REALISTIC WORK WEEK + MONTH HISTORY) -------- */
+function mkStamp(daysAgo, h, m, s, type, idx) {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAgo, h, m, s);
+  return { id: `ev-${daysAgo}-${idx}-${h}${m}`, type, t: d.getTime() };
+}
+
+function sampleEvents(mode = 'work') {
+  const list = [];
+  // Earlier days in current month & week
+  const past = [
+    [-1, [[9, 4, 12, 'in'], [13, 0, 5, 'break_start'], [13, 38, 22, 'break_end'], [17, 48, 10, 'out']]],
+    [-2, [[8, 52, 0, 'in'], [12, 45, 30, 'break_start'], [13, 19, 10, 'break_end'], [17, 15, 45, 'out']]],
+    [-3, [[9, 15, 8, 'in'], [13, 10, 0, 'break_start'], [13, 55, 18, 'break_end'], [18, 20, 4, 'out']]],
+    [-5, [[8, 45, 0, 'in'], [12, 30, 0, 'break_start'], [13, 0, 0, 'break_end'], [16, 55, 0, 'out']]],
+    [-6, [[9, 10, 0, 'in'], [13, 5, 0, 'break_start'], [13, 35, 0, 'break_end'], [17, 30, 0, 'out']]],
+    [-7, [[9, 0, 0, 'in'], [13, 15, 0, 'break_start'], [13, 50, 0, 'break_end'], [17, 50, 0, 'out']]],
+    [-8, [[9, 20, 0, 'in'], [13, 0, 0, 'break_start'], [13, 40, 0, 'break_end'], [17, 10, 0, 'out']]],
+    [-10, [[8, 50, 0, 'in'], [12, 40, 0, 'break_start'], [13, 12, 0, 'break_end'], [17, 25, 0, 'out']]],
+    [-12, [[9, 5, 0, 'in'], [17, 0, 0, 'out']]]
+  ];
+  const now = new Date();
+  past.forEach(([off, rows]) => {
+    const dt = addDays(now, off);
+    if (dt.getMonth() === now.getMonth() || off >= -6) {
+      rows.forEach((r, i) => list.push(mkStamp(off, r[0], r[1], r[2], r[3], i)));
+    }
+  });
+  if (mode === 'empty') return [];
+
+  const nMs = Date.now();
+  const hAgo = h => nMs - Math.round(h * 3600000);
+  if (mode === 'work') {
+    list.push({ id: 't1', type: 'in', t: hAgo(7.1) });
+    list.push({ id: 't2', type: 'break_start', t: hAgo(3.2) });
+    list.push({ id: 't3', type: 'break_end', t: hAgo(2.6) });
+  } else if (mode === 'brk') {
+    list.push({ id: 't1', type: 'in', t: hAgo(4.8) });
+    list.push({ id: 't2', type: 'break_start', t: hAgo(0.35) });
+  } else if (mode === 'out') {
+    list.push({ id: 't1', type: 'in', t: hAgo(8.9) });
+    list.push({ id: 't2', type: 'break_start', t: hAgo(4.9) });
+    list.push({ id: 't3', type: 'break_end', t: hAgo(4.3) });
+    list.push({ id: 't4', type: 'out', t: hAgo(0.25) });
+  }
+  return list.sort((a, b) => a.t - b.t);
+}
+
+function makeState(mode = 'work') {
+  return {
+    tab: 'day',
+    cursor: new Date(),
+    targetHours: 8.0,
+    events: sampleEvents(mode),
+    sub: null,      // null | 'settings'
+    sheet: null,    // null | { mode:'add'|'edit', id, type, dateStr, timeStr, sec }
+    captcha: null,  // null | { kind:'clear'|'delBackup', a, b, val, err }
+    undo: null,
+    toast: ''
+  };
+}
+
+let S = makeState('work');
+let toastTimer = null;
+
+function showToast(msg, undoObj = null) {
+  S.toast = msg;
+  S.undo = undoObj;
+  renderLive();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { S.toast = ''; S.undo = null; renderLive(); }, 3200);
+}
+
+/* -------- SHARED UI HELPERS -------- */
+function sb(dark = false) {
+  const col = dark ? '#F4F2EB' : 'currentColor';
+  const now = new Date();
+  return `<div class="status"><span class="mono" style="font-size:12.5px">${pad2(now.getHours())}:${pad2(now.getMinutes())}</span><i class="cam"></i><span class="r"><b style="font-size:11px">5G</b>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="${col}" aria-hidden="true"><rect y="8" width="3" height="4" rx="1"/><rect x="4.3" y="5.5" width="3" height="6.5" rx="1"/><rect x="8.6" y="3" width="3" height="9" rx="1"/><rect x="12.9" width="3" height="12" rx="1"/></svg>
+    <svg width="23" height="11" viewBox="0 0 25 12" aria-hidden="true"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="${col}" opacity=".45"/><rect x="2" y="2" width="15" height="8" rx="2" fill="${col}"/></svg>
+  </span></div>`;
+}
+const gest = (bg = 'var(--bg)') => `<div class="gest" style="--gbg:${bg}"><i></i></div>`;
+
+function ringSvg(workedMs, targetHours, state, sz = 34) {
+  const targetMs = Math.round(targetHours * 3600000);
+  const p = targetMs <= 0 ? 0 : Math.min(1, workedMs / targetMs);
+  const hit = workedMs >= targetMs && targetMs > 0;
+  const col = hit ? 'var(--work)' : state === 'brk' ? 'var(--brk)' : 'var(--brand)';
+  const r = 13, circ = 2 * Math.PI * r, dash = (p * circ).toFixed(1);
+  return `<div style="position:relative;width:${sz}px;height:${sz}px;display:grid;place-items:center">
+    <svg width="${sz}" height="${sz}" viewBox="0 0 34 34" style="transform:rotate(-90deg)">
+      <circle cx="17" cy="17" r="${r}" fill="none" stroke="var(--s2)" stroke-width="3.6"/>
+      <circle cx="17" cy="17" r="${r}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="${dash} ${circ.toFixed(1)}"/>
+    </svg>
+    <span class="mono" style="position:absolute;font-size:8.5px;font-weight:700;color:${col}">${Math.round(p * 100)}%</span>
+  </div>`;
+}
+
+function bigDurHtml(ms, id = '') {
+  const p = splitHms(ms);
+  return `<div class="big-dur" ${id ? `id="${id}"` : ''}>${p.h}<small>h</small>${pad2(p.m)}<small>m</small>${pad2(p.s)}<small>s</small></div>`;
+}
+
+function dayBandHtml(stats) {
+  if (!stats.segs.length) return '';
+  const min = stats.first, max = Math.max(...stats.segs.map(s => s.end));
+  const span = Math.max(1, max - min);
+  let cur = min, segHtml = '';
+  const sorted = [...stats.segs].sort((a, b) => a.start - b.start);
+  for (const seg of sorted) {
+    if (seg.start > cur) segHtml += `<i class="g" style="flex:${Math.max(1, Math.round(((seg.start - cur) / span) * 1000))}"></i>`;
+    segHtml += `<i class="${seg.kind === 'work' ? 'w' : 'b'}" style="flex:${Math.max(1, Math.round(((seg.end - seg.start) / span) * 1000))}"></i>`;
+    cur = seg.end;
+  }
+  return `<div class="band">${segHtml}</div>
+    <div class="band-leg">
+      <span><i style="background:var(--work)"></i>Work <b id="legWork">${durHMS(stats.worked)}</b></span>
+      <span><i style="background:var(--brk)"></i>Break <b id="legBrk">${durHMS(stats.brk)}</b></span>
+      <span>Span <b id="legSpan">${durHMS(max - min)}</b></span>
+    </div>`;
+}
+
+function stubCardHtml(st, live = true, nowMs = Date.now()) {
+  const d = computeDayStats(st.events, new Date(nowMs), nowMs);
+  const label = d.state === 'work' ? 'On the clock' : d.state === 'brk' ? 'On break' : 'Punched out';
+  const lastEv = d.ev[d.ev.length - 1];
+  const sub = !d.ev.length
+    ? 'No stamps yet today'
+    : d.state === 'out'
+      ? `Last stamp ${fmtTime(d.last)} · break ${durHMS(d.brk)}`
+      : `${LABELS[lastEv.type]} at ${fmtTime(d.last)} · break ${durHMS(d.brk)}`;
+  const act = d.state === 'out'
+    ? `<button class="pbtn work" ${live ? `onclick="doPunch('in')"` : ''}>Punch in</button>`
+    : d.state === 'work'
+      ? `<div class="btn-2"><button class="pbtn brk-o" ${live ? `onclick="doPunch('break_start')"` : ''}>Start break</button><button class="pbtn stop-o" ${live ? `onclick="doPunch('out')"` : ''}>Punch out</button></div>`
+      : `<button class="pbtn brand" ${live ? `onclick="doPunch('break_end')"` : ''}>End break</button>`;
+
+  return `<div class="stub ${d.state}">
+    <div class="stub-top">
+      <span class="status-chip"><i class="status-dot"></i>${label}</span>
+      <div class="stub-meta">
+        <span class="stub-clock">${fmtTime(nowMs)}</span>
+        ${ringSvg(d.worked, st.targetHours, d.state)}
+      </div>
+    </div>
+    ${bigDurHtml(d.worked, live ? 'liveDur' : '')}
+    <div class="sub-stamp" ${live ? 'id="liveSub"' : ''}>${esc(sub)}</div>
+    <div class="perf"><i></i></div>
+    ${dayBandHtml(d)}
+    ${act}
+  </div>`;
+}
+
+function dayViewHtml(st, live = true, nowMs = Date.now()) {
+  const cur = st.cursor, today = new Date(nowMs);
+  const isToday = isSameDay(cur, today);
+  const title = isToday ? 'Today' : cur.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' });
+  const d = computeDayStats(st.events, cur, nowMs);
+  const colOf = t => t === 'in' || t === 'break_end' ? 'var(--work)' : t === 'break_start' ? 'var(--brk)' : 'var(--stop)';
+  const rows = d.ev.length
+    ? d.ev.map(e => {
+        const dt = new Date(e.t);
+        const wd = dt.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+        return `<div class="srow" ${live ? `onclick="openEdit('${e.id}')"` : ''}>
+          <i class="bar-v" style="background:${colOf(e.type)}"></i>
+          <div class="mid"><b>${LABELS[e.type]}</b><small>${wd}</small></div>
+          <span class="tm">${fmtTime(e.t)}</span>
+          <button class="del" ${live ? `onclick="event.stopPropagation();delStamp('${e.id}')"` : ''} aria-label="Delete">${ic('x', 'ic xs')}</button>
+        </div>`;
+      }).join('') + `<div class="card-foot"><span>Worked <b>${durHMS(d.worked)}</b></span><span>Break <b>${durHMS(d.brk)}</b></span></div>`
+    : `<div class="empty-bx"><b>No stamps</b><small>Punch in to start the record.</small></div>`;
+
+  return `<div class="navrow"><b>${title}</b><div class="arrs">
+    <button ${live ? 'onclick="shiftDay(-1)"' : ''} aria-label="Previous day">${ic('left', 'ic sm')}</button>
+    <button ${isToday ? 'disabled' : ''} ${live && !isToday ? 'onclick="shiftDay(1)"' : ''} aria-label="Next day">${ic('right', 'ic sm')}</button>
+  </div></div>
+  <div class="card">${rows}</div>
+  <button class="pbtn lt sm" ${live ? 'onclick="openAdd()"' : ''}>${ic('plus', 'ic xs')}Add a stamp manually</button>`;
+}
+
+function weekViewHtml(st, live = true, nowMs = Date.now()) {
+  const today = new Date(nowMs), ws = startOfWeek(st.cursor), todayStart = startOfWeek(today);
+  const canNext = ws.getTime() < todayStart.getTime();
+  const we = addDays(ws, 6);
+  const fmtD = x => x.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+  const days = Array.from({ length: 7 }, (_, i) => ({ d: addDays(ws, i), s: computeDayStats(st.events, addDays(ws, i), nowMs) }));
+  const targetMs = st.targetHours * 3600000;
+  const max = Math.max(targetMs, ...days.map(x => x.s.worked + x.s.brk), 1);
+  const total = days.reduce((a, x) => a + x.s.worked, 0);
+  const workedDays = days.filter(x => x.s.worked > 0).length;
+  const tgtPct = Math.min(98, Math.round((targetMs / max) * 100));
+
+  const rows = days.map(({ d, s }) => {
+    const isT = isSameDay(d, today);
+    const wPct = Math.round((s.worked / max) * 100);
+    const bPct = Math.round((s.brk / max) * 100);
+    return `<div class="wrow" ${live ? `onclick="jumpDay(${d.getTime()})"` : ''} style="cursor:${live ? 'pointer' : 'default'}">
+      <div class="wd"><b style="${isT ? 'color:var(--brand)' : ''}">${d.toLocaleDateString('en-US', { weekday: 'short' })}</b><small>${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}</small></div>
+      <div class="wbar"><i class="w" style="width:${wPct}%"></i><i class="b" style="width:${bPct}%"></i><i style="position:absolute;left:${tgtPct}%;top:0;bottom:0;width:1.5px;background:var(--ink);opacity:.28"></i></div>
+      <span class="wh" style="color:${s.worked > 0 ? 'var(--ink)' : 'var(--muted)'}">${s.worked > 0 ? durShort(s.worked) : '—'}</span>
+    </div>`;
+  }).join('');
+
+  return `<div class="navrow"><b>${fmtD(ws)} – ${fmtD(we)}</b><div class="arrs">
+    <button ${live ? 'onclick="shiftWeek(-1)"' : ''} aria-label="Previous week">${ic('left', 'ic sm')}</button>
+    <button ${!canNext ? 'disabled' : ''} ${live && canNext ? 'onclick="shiftWeek(1)"' : ''} aria-label="Next week">${ic('right', 'ic sm')}</button>
+  </div></div>
+  <div class="card">${rows}<div class="card-foot"><span>Total <b>${durHMS(total)}</b></span><span>Days <b>${workedDays}</b></span><span>Avg <b>${workedDays ? durHMS(Math.round(total / workedDays)) : '0h 00m 00s'}</b></span></div></div>`;
+}
+
+function monthViewHtml(st, live = true, nowMs = Date.now()) {
+  const today = new Date(nowMs), m = st.cursor.getMonth(), y = st.cursor.getFullYear();
+  const canNext = new Date(y, m + 1, 1) <= new Date(today.getFullYear(), today.getMonth(), 1);
+  const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, lastDay = new Date(y, m + 1, 0).getDate();
+  const targetMs = st.targetHours * 3600000;
+  let cells = Array(lead).fill('<div></div>').join('');
+  let total = 0, workedDays = 0;
+
+  for (let n = 1; n <= lastDay; n++) {
+    const d = new Date(y, m, n), x = computeDayStats(st.events, d, nowMs);
+    if (x.worked > 0) { total += x.worked; workedDays++; }
+    const cls = [
+      'cal-cell',
+      x.worked >= targetMs ? 'full' : x.worked > 0 ? 'hit' : '',
+      isSameDay(d, today) ? 'today' : '',
+      isSameDay(d, st.cursor) ? 'sel' : ''
+    ].filter(Boolean).join(' ');
+    cells += `<button class="${cls}" ${live ? `onclick="jumpDay(${d.getTime()})"` : ''}><span>${n}</span>${x.worked > 0 ? `<small>${(x.worked / 3600000).toFixed(1)}</small>` : ''}</button>`;
+  }
+
+  return `<div class="navrow"><b>${first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b><div class="arrs">
+    <button ${live ? 'onclick="shiftMonth(-1)"' : ''} aria-label="Previous month">${ic('left', 'ic sm')}</button>
+    <button ${!canNext ? 'disabled' : ''} ${live && canNext ? 'onclick="shiftMonth(1)"' : ''} aria-label="Next month">${ic('right', 'ic sm')}</button>
+  </div></div>
+  <div class="card"><div class="cal-hdr"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div class="cal-grid">${cells}</div>
+    <div class="card-foot"><span>Total <b>${durHMS(total)}</b></span><span>Days <b>${workedDays}</b></span><span>Avg <b>${workedDays ? durHMS(Math.round(total / workedDays)) : '0h 00m 00s'}</b></span></div>
+  </div>`;
+}
+
+function appMainHtml(st, live = true, nowMs = Date.now()) {
+  const dStr = new Date(nowMs).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+  const body = st.tab === 'day' ? dayViewHtml(st, live, nowMs) : st.tab === 'week' ? weekViewHtml(st, live, nowMs) : monthViewHtml(st, live, nowMs);
+  return `<div class="sc">
+    <div class="tp">
+      <div class="brand-word">${brandSvg(26)}<span class="brand-title">Punch Card</span></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="date-pill">${dStr}</span>
+        <button class="ibtn" ${live ? `onclick="S.sub='settings';renderLive()"` : ''} aria-label="Settings">${ic('gear', 'ic sm')}</button>
+      </div>
+    </div>
+    ${stubCardHtml(st, live, nowMs)}
+    <div class="seg" role="tablist">
+      <button role="tab" aria-pressed="${st.tab === 'day'}" ${live ? `onclick="setTab('day')"` : ''}>Day</button>
+      <button role="tab" aria-pressed="${st.tab === 'week'}" ${live ? `onclick="setTab('week')"` : ''}>Week</button>
+      <button role="tab" aria-pressed="${st.tab === 'month'}" ${live ? `onclick="setTab('month')"` : ''}>Month</button>
+    </div>
+    ${body}
+  </div>`;
+}
+
+function settingsHtml(st, live = true) {
+  return `<div class="subscr">
+    <div class="subscr-hd">
+      <button class="ibtn" ${live ? `onclick="S.sub=null;renderLive()"` : ''} aria-label="Back">${ic('left', 'ic sm')}</button>
+      <span>Settings</span>
+    </div>
+    <div class="subscr-bd">
+      <div class="card">
+        <div class="set-row">
+          <span class="ico" style="color:var(--brand);background:var(--brand-soft)">${ic('flag', 'ic sm')}</span>
+          <div class="mid"><b>Daily target</b><small>Progress ring &amp; week goal guide</small></div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="ibtn" style="width:30px;height:30px" ${live ? 'onclick="adjTarget(-0.5)"' : ''} aria-label="Decrease target">${ic('minus', 'ic xs')}</button>
+            <b class="mono" style="font-size:13.5px;min-width:38px;text-align:center">${st.targetHours.toFixed(1)}h</b>
+            <button class="ibtn" style="width:30px;height:30px" ${live ? 'onclick="adjTarget(0.5)"' : ''} aria-label="Increase target">${ic('plus', 'ic xs')}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <button class="set-row" ${live ? 'onclick="exportJson()"' : ''}>
+          <span class="ico" style="color:var(--work);background:var(--work-c)">${ic('up', 'ic sm')}</span>
+          <div class="mid"><b>Export data (JSON)</b><small>Download <code>punchly-backup.json</code> anytime</small></div>
+          ${ic('right', 'ic sm')}
+        </button>
+        <button class="set-row" ${live ? 'onclick="importSample()"' : ''}>
+          <span class="ico" style="color:var(--brand);background:var(--brand-soft)">${ic('down', 'ic sm')}</span>
+          <div class="mid"><b>Import backup</b><small>Auto-backed up in Download/Punchly</small></div>
+          ${ic('right', 'ic sm')}
+        </button>
+      </div>
+
+      <div class="card">
+        <button class="set-row" ${live ? `onclick="openCaptcha('delBackup')"` : ''}>
+          <span class="ico" style="color:var(--stop);background:var(--stop-c)">${ic('folderX', 'ic sm')}</span>
+          <div class="mid"><b style="color:var(--stop)">Delete backup files</b><small>Removes Download/Punchly auto-backup</small></div>
+        </button>
+        <button class="set-row" ${live ? `onclick="openCaptcha('clear')"` : ''}>
+          <span class="ico" style="color:var(--stop);background:var(--stop-c)">${ic('trash', 'ic sm')}</span>
+          <div class="mid"><b style="color:var(--stop)">Clear all data</b><small>Deletes every stamp on this device</small></div>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function sheetHtml(st, live = true) {
+  const sh = st.sheet; if (!sh) return '';
+  const isEdit = sh.mode === 'edit';
+  const types = [['in', 'Punch in', 'var(--work)'], ['break_start', 'Break start', 'var(--brk)'], ['break_end', 'Break end', 'var(--work)'], ['out', 'Punch out', 'var(--stop)']];
+  return `<div class="scrim" ${live ? 'onclick="if(event.target===this){S.sheet=null;renderLive()}"' : ''}>
+    <div class="sheet">
+      <div class="grab"></div>
+      <h3 style="font-family:var(--disp);font-size:20px;font-weight:780;margin-bottom:4px">${isEdit ? 'Edit stamp' : 'Add a stamp'}</h3>
+      <label class="fl">Stamp Type</label>
+      <div class="type-grid">
+        ${types.map(([k, lbl, col]) => `<button type="button" class="type-pill" aria-pressed="${sh.type === k}" ${live ? `onclick="S.sheet.type='${k}';renderLive()"` : ''}><i style="background:${col}"></i>${lbl}</button>`).join('')}
+      </div>
+      <div class="btn-2" style="margin-top:4px">
+        <div><label class="fl">Date</label><input class="field mono" type="date" value="${esc(sh.dateStr)}" ${live ? 'oninput="S.sheet.dateStr=this.value"' : ''}></div>
+        <div><label class="fl">Time (HH:MM)</label><input class="field mono" type="time" value="${esc(sh.timeStr)}" ${live ? 'oninput="S.sheet.timeStr=this.value"' : ''}></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:12px 2px 14px">
+        <span class="fl" style="margin:0">Seconds</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="ibtn" style="width:34px;height:34px" ${live ? 'onclick="S.sheet.sec=(S.sheet.sec+59)%60;renderLive()"' : ''}>${ic('minus', 'ic xs')}</button>
+          <b class="mono" style="font-size:16px;min-width:28px;text-align:center">${pad2(sh.sec)}</b>
+          <button class="ibtn" style="width:34px;height:34px" ${live ? 'onclick="S.sheet.sec=(S.sheet.sec+1)%60;renderLive()"' : ''}>${ic('plus', 'ic xs')}</button>
+        </div>
+      </div>
+      ${isEdit ? `<button class="pbtn stop-o sm" style="margin-bottom:8px" ${live ? `onclick="delStamp('${sh.id}');S.sheet=null;renderLive()"` : ''}>Delete stamp</button>` : ''}
+      <div class="btn-2">
+        <button class="pbtn lt sm" ${live ? 'onclick="S.sheet=null;renderLive()"' : ''}>Cancel</button>
+        <button class="pbtn brand sm" ${live ? 'onclick="saveStamp()"' : ''}>${isEdit ? 'Save' : 'Add stamp'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function captchaHtml(st, live = true) {
+  const c = st.captcha; if (!c) return '';
+  return `<div class="scrim mid" ${live ? 'onclick="if(event.target===this){S.captcha=null;renderLive()}"' : ''}>
+    <div class="dialog">
+      <h3 style="font-family:var(--disp);font-size:19px;font-weight:780">${c.kind === 'clear' ? 'Clear all data?' : 'Delete backup files?'}</h3>
+      <p style="font-size:12.5px;color:var(--muted);margin:6px 0 12px">${c.kind === 'clear' ? 'This deletes every punch stamp on this device. This cannot be undone.' : 'Removes the rolling auto-backup from Download/Punchly.'}</p>
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px">To confirm, solve: <span class="mono" style="font-size:15px">${c.a} + ${c.b} = ?</span></div>
+      <input class="field mono" type="number" placeholder="Answer" value="${esc(c.val)}" ${live ? 'oninput="S.captcha.val=this.value"' : ''}>
+      ${c.err ? `<p style="color:var(--stop);font-size:11.5px;font-weight:600;margin-top:5px">${esc(c.err)}</p>` : ''}
+      <div class="btn-2" style="margin-top:14px">
+        <button class="pbtn lt sm" ${live ? 'onclick="S.captcha=null;renderLive()"' : ''}>Cancel</button>
+        <button class="pbtn bad sm" ${live ? 'onclick="submitCaptcha()"' : ''}>Delete</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* -------- PIXEL 10a HARDWARE FRAME + GALLERY -------- */
+function px10a(inner, dark = false) {
+  const th = dark ? 'data-theme="dark"' : '';
+  return `<div class="pixel10a static" ${th}><div class="scr">${sb(dark)}${inner}${gest()}</div></div>`;
+}
+
+function buildGallery() {
+  const nMs = Date.now();
+  const sWork = makeState('work');
+  const sBrk = makeState('brk');
+  const sOut = makeState('out');
+  const sEmpty = makeState('empty');
+  const sWeek = { ...makeState('work'), tab: 'week' };
+  const sMonth = { ...makeState('work'), tab: 'month' };
+  const sAdd = { ...makeState('work'), sheet: { mode: 'add', type: 'in', dateStr: dayKey(new Date()), timeStr: '09:00', sec: 0 } };
+  const sEdit = { ...makeState('work'), sheet: { mode: 'edit', id: 't1', type: 'in', dateStr: dayKey(new Date()), timeStr: '09:12', sec: 45 } };
+  const sSet = { ...makeState('work'), sub: 'settings' };
+  const sCap = { ...makeState('work'), sub: 'settings', captcha: { kind: 'clear', a: 4, b: 7, val: '', err: '' } };
+
+  const flows = [
+    {
+      title: 'Flow 1 · Core Punch Card & Shift States',
+      desc: 'One tactile punch stub card transforms cleanly across Punched Out, On the Clock, On Break, and Shift Complete.',
+      items: [
+        ['1', 'Empty Fresh Install', 'Clean first-run state ready for your first punch.', px10a(appMainHtml(sEmpty, false, nMs)), "loadSample('empty')"],
+        ['2', 'On the Clock (Active)', 'Emerald tint, pulsing dot, live HH:MM:SS timer & DayBand.', px10a(appMainHtml(sWork, false, nMs)), "loadSample('work')"],
+        ['3', 'On Break (Ochre)', 'Warm amber break state with 1-tap End break CTA.', px10a(appMainHtml(sBrk, false, nMs)), "loadSample('brk')"],
+        ['4', 'Punched Out (Done)', 'Full Work + Break + Span summary & Ready for next shift.', px10a(appMainHtml(sOut, false, nMs)), "loadSample('out')"]
+      ]
+    },
+    {
+      title: 'Flow 2 · Day, Week & Interactive Month Views',
+      desc: 'Switch tabs smoothly. Week shows an 8.0h target marker; Month heatmap cells jump directly to any worked day.',
+      items: [
+        ['5', 'Day Stamp Timeline', 'Color-coded IN/BRK/OUT stamp rows with exact seconds.', px10a(appMainHtml(sWork, false, nMs)), "loadSample('work');S.tab='day';renderLive()"],
+        ['6', 'Week Bars + Goal Line', 'Mon–Sun proportional bars against your 8.0h target.', px10a(appMainHtml(sWeek, false, nMs)), "loadSample('work');S.tab='week';renderLive()"],
+        ['7', 'Month Heatmap', '3-tier calendar intensity; tap any cell to inspect that day.', px10a(appMainHtml(sMonth, false, nMs)), "loadSample('work');S.tab='month';renderLive()"]
+      ]
+    },
+    {
+      title: 'Flow 3 · Add & Edit Stamps (To the Exact Second)',
+      desc: 'Backfill forgotten morning punches or adjust any stamp down to exact seconds with instant UNDO on delete.',
+      items: [
+        ['8', 'Add Stamp Manually', '4 clear type chips, Date, Time, and Seconds stepper.', px10a(appMainHtml(sAdd, false, nMs) + sheetHtml(sAdd, false)), "openAdd()"],
+        ['9', 'Edit / Delete Stamp', 'Update any existing punch or delete cleanly.', px10a(appMainHtml(sEdit, false, nMs) + sheetHtml(sEdit, false)), "openEdit('t1')"],
+        ['10', 'Night Shift Dark Mode', 'Brightness-aware Material 3 dark surface parity.', px10a(appMainHtml(sWork, false, nMs), true), "setTheme('dark')"]
+      ]
+    },
+    {
+      title: 'Flow 4 · Settings, Local Auto-Backup & Math Guard',
+      desc: 'Adjust daily target (1h–16h), export/import JSON backups, and guard destructive deletes with a quick math check.',
+      items: [
+        ['11', 'Settings & Target', 'Daily target stepper + Download/Punchly backup controls.', px10a(appMainHtml(sSet, false, nMs) + settingsHtml(sSet, false)), "S.sub='settings';renderLive()"],
+        ['12', 'Math Guard Dialog', 'Randomized sum protects Delete Backup & Clear All Data.', px10a(appMainHtml(sCap, false, nMs) + settingsHtml(sCap, false) + captchaHtml(sCap, false)), "openCaptcha('clear')"]
+      ]
+    }
+  ];
+
+  const mount = document.getElementById('galleryMount');
+  mount.innerHTML = flows.map(f => `
+    <div class="flow">
+      <div class="flow-h"><h3>${f.title}</h3><span class="mono" style="font-size:12px;color:var(--muted)">${f.items.length} screens · scroll →</span></div>
+      <p>${f.desc}</p>
+      <div class="shots">
+        ${f.items.map(([num, name, desc, ui, action]) => `
+          <div class="shot">
+            <div class="fr" onclick="${action};document.getElementById('live').scrollIntoView({behavior:'smooth'})">${ui}</div>
+            <div class="cap">
+              <div class="cap-h"><b>${name}</b><span class="snum">${num}</span></div>
+              <span>${desc}</span>
+              <button class="open-lk" onclick="${action};document.getElementById('live').scrollIntoView({behavior:'smooth'})">Open live →</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* -------- INTERACTIVE LIVE PROTOTYPE -------- */
+function renderLive() {
+  const m = document.getElementById('liveScr'); if (!m) return;
+  const nMs = Date.now();
+  const toast = S.toast ? `<div class="toast"><span>${esc(S.toast)}</span>${S.undo ? `<button style="color:var(--brand);font-weight:800" onclick="doUndo()">UNDO</button>` : ''}</div>` : '';
+  m.innerHTML = `${sb(false)}${appMainHtml(S, true, nMs)}${S.sub === 'settings' ? settingsHtml(S, true) : ''}${sheetHtml(S, true)}${captchaHtml(S, true)}${gest()}${toast}`;
+}
+
+function tickLive() {
+  const el = document.getElementById('liveDur'); if (!el || S.sheet || S.sub || S.captcha) return;
+  const nMs = Date.now(), d = computeDayStats(S.events, new Date(nMs), nMs);
+  if (d.state === 'out') return;
+  const p = splitHms(d.worked);
+  el.innerHTML = `${p.h}<small>h</small>${pad2(p.m)}<small>m</small>${pad2(p.s)}<small>s</small>`;
+  const w = document.getElementById('legWork'), b = document.getElementById('legBrk'), sp = document.getElementById('legSpan');
+  if (w) w.textContent = durHMS(d.worked);
+  if (b) b.textContent = durHMS(d.brk);
+  if (sp && d.first) sp.textContent = durHMS(nMs - d.first);
+}
+
+function doPunch(type) {
+  S.events.push({ id: 'ev-' + Date.now(), type, t: Date.now() });
+  S.events.sort((a, b) => a.t - b.t);
+  S.cursor = new Date();
+  showToast(`${LABELS[type]} logged`);
+}
+function delStamp(id) {
+  const idx = S.events.findIndex(e => e.id === id); if (idx < 0) return;
+  const removed = S.events.splice(idx, 1)[0];
+  showToast('Stamp deleted', { removed });
+}
+function doUndo() {
+  if (!S.undo) return;
+  S.events.push(S.undo.removed);
+  S.events.sort((a, b) => a.t - b.t);
+  S.undo = null; S.toast = 'Restored stamp';
+  renderLive();
+}
+function openAdd() {
+  const d = isSameDay(S.cursor, new Date()) ? new Date() : new Date(S.cursor.getFullYear(), S.cursor.getMonth(), S.cursor.getDate(), 9, 0, 0);
+  S.sheet = { mode: 'add', id: null, type: 'in', dateStr: dayKey(d), timeStr: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, sec: d.getSeconds() };
+  renderLive();
+}
+function openEdit(id) {
+  const e = S.events.find(x => x.id === id); if (!e) return;
+  const d = new Date(e.t);
+  S.sheet = { mode: 'edit', id: e.id, type: e.type, dateStr: dayKey(d), timeStr: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, sec: d.getSeconds() };
+  renderLive();
+}
+function saveStamp() {
+  const sh = S.sheet; if (!sh) return;
+  const [y, mo, dy] = sh.dateStr.split('-').map(Number);
+  const [hr, mn] = sh.timeStr.split(':').map(Number);
+  const dt = new Date(y, (mo || 1) - 1, dy || 1, hr || 0, mn || 0, sh.sec || 0);
+  if (sh.mode === 'edit') {
+    const e = S.events.find(x => x.id === sh.id);
+    if (e) { e.type = sh.type; e.t = dt.getTime(); }
+    S.events.sort((a, b) => a.t - b.t);
+    S.sheet = null;
+    showToast('Stamp updated');
+  } else {
+    S.events.push({ id: 'ev-' + Date.now(), type: sh.type, t: dt.getTime() });
+    S.events.sort((a, b) => a.t - b.t);
+    S.cursor = dt; S.sheet = null;
+    showToast(`${LABELS[sh.type]} added`);
+  }
+}
+function setTab(t) { S.tab = t; S.cursor = new Date(); renderLive(); }
+function shiftDay(n) { S.cursor = addDays(S.cursor, n); renderLive(); }
+function shiftWeek(n) { S.cursor = addDays(S.cursor, n * 7); renderLive(); }
+function shiftMonth(n) { S.cursor = new Date(S.cursor.getFullYear(), S.cursor.getMonth() + n, 1); renderLive(); }
+function jumpDay(ms) { S.cursor = new Date(ms); S.tab = 'day'; renderLive(); }
+function adjTarget(delta) { S.targetHours = Math.min(16, Math.max(1, Math.round((S.targetHours + delta) * 2) / 2)); renderLive(); }
+function loadSample(mode) { S = makeState(mode); renderLive(); }
+function openCaptcha(kind) { S.captcha = { kind, a: Math.floor(Math.random() * 10), b: Math.floor(Math.random() * 10), val: '', err: '' }; renderLive(); }
+function submitCaptcha() {
+  const c = S.captcha; if (!c) return;
+  if (parseInt(c.val, 10) !== c.a + c.b) {
+    c.err = 'Wrong answer — try this new one';
+    c.a = Math.floor(Math.random() * 10); c.b = Math.floor(Math.random() * 10); c.val = '';
+    renderLive(); return;
+  }
+  if (c.kind === 'clear') { S.events = []; S.captcha = null; showToast('All data cleared'); }
+  else { S.captcha = null; showToast('Download/Punchly backup deleted'); }
+}
+function exportJson() {
+  if (!S.events.length) { showToast('There is nothing to export yet'); return; }
+  const payload = JSON.stringify({ app: 'punchly', version: 1, exportedAt: Date.now(), targetHours: S.targetHours, events: S.events }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'punchly-backup.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  showToast('Exported punchly-backup.json');
+}
+function importSample() {
+  S = makeState('work'); S.sub = 'settings';
+  showToast(`Imported ${S.events.length} stamps`);
+}
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-tb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tb === t));
+}
+
+/* -------- CANVAS 2D STORE ICON (512x512) & FEATURE GRAPHIC (1024x500) -------- */
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawMarkCanvas(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 64, s / 64);
+  rr(ctx, 0, 0, 64, 64, 16); ctx.fillStyle = '#3530D4'; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(18, 11); ctx.lineTo(26.5, 11); ctx.arc(32, 11, 5.5, Math.PI, 0, true); ctx.lineTo(46, 11);
+  ctx.quadraticCurveTo(50, 11, 50, 15); ctx.lineTo(50, 50); ctx.quadraticCurveTo(50, 54, 46, 54);
+  ctx.lineTo(18, 54); ctx.quadraticCurveTo(14, 54, 14, 50); ctx.lineTo(14, 15); ctx.quadraticCurveTo(14, 11, 18, 11);
+  ctx.closePath(); ctx.fillStyle = '#FAF8F2'; ctx.fill();
+  ctx.beginPath(); ctx.arc(32, 36, 12.5, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = '#141518'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(32, 28.5); ctx.lineTo(32, 36); ctx.lineTo(37.5, 39); ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(43.5, 21, 4, 0, Math.PI * 2); ctx.fillStyle = '#118A56'; ctx.fill();
+  ctx.restore();
+}
+function renderAssets() {
+  const ic = document.getElementById('iconCanvas').getContext('2d');
+  drawMarkCanvas(ic, 0, 0, 512);
+  const fc = document.getElementById('featCanvas').getContext('2d');
+  const g = fc.createLinearGradient(0, 0, 1024, 500);
+  g.addColorStop(0, '#141518'); g.addColorStop(1, '#26235E');
+  fc.fillStyle = g; fc.fillRect(0, 0, 1024, 500);
+  drawMarkCanvas(fc, 64, 96, 86);
+  fc.fillStyle = '#FAF8F2'; fc.font = '800 56px Inter, system-ui, sans-serif'; fc.fillText('Punchly', 168, 156);
+  fc.fillStyle = '#C4F2DA'; fc.font = '800 52px Inter, system-ui, sans-serif'; fc.fillText('Clock in. Break clean.', 64, 268);
+  fc.fillStyle = '#B8BAC4'; fc.font = '500 26px Inter, system-ui, sans-serif'; fc.fillText('Tactile time card · Zero accounts · Local backup', 64, 326);
+  fc.save(); fc.translate(715, 70); rr(fc, 0, 0, 245, 360, 28); fc.fillStyle = '#FAF8F2'; fc.fill();
+  fc.fillStyle = '#118A56'; rr(fc, 22, 24, 118, 28, 14); fc.fill();
+  fc.fillStyle = '#FFFFFF'; fc.font = '700 12px monospace'; fc.fillText('ON THE CLOCK', 36, 42);
+  fc.fillStyle = '#141518'; fc.font = '700 40px monospace'; fc.fillText('7h 24m', 22, 106);
+  fc.strokeStyle = 'rgba(20,21,24,.2)'; fc.setLineDash([6, 5]); fc.lineWidth = 2; fc.beginPath(); fc.moveTo(16, 152); fc.lineTo(229, 152); fc.stroke(); fc.setLineDash([]);
+  rr(fc, 22, 178, 140, 14, 7); fc.fillStyle = '#118A56'; fc.fill();
+  rr(fc, 166, 178, 36, 14, 7); fc.fillStyle = '#BA6B00'; fc.fill();
+  [['Work', '7h 24m', '#118A56'], ['Break', '0h 38m', '#BA6B00'], ['Target', '92%', '#3530D4']].forEach(([k, v, c], i) => {
+    fc.fillStyle = '#70727A'; fc.font = '600 16px sans-serif'; fc.fillText(k, 22, 240 + i * 40);
+    fc.fillStyle = c; fc.font = '700 18px monospace'; fc.fillText(v, 223 - fc.measureText(v).width, 240 + i * 40);
+  });
+  fc.restore();
+}
+function dlCanvas(id, fn) { const c = document.getElementById(id); if (!c) return; const a = document.createElement('a'); a.download = fn; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+
+function renderConceptArt() {
+  document.getElementById('visStub').innerHTML = `<div style="background:var(--work-c);color:var(--work-ink);border-radius:18px;padding:12px 16px;width:100%;max-width:250px"><div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;font-weight:700"><span>ON THE CLOCK</span><span>88%</span></div><div class="mono" style="font-size:26px;font-weight:700;margin-top:4px">7h 04m 19s</div></div>`;
+  document.getElementById('visBand').innerHTML = `<div style="width:100%;max-width:250px;background:var(--bg);border-radius:16px;padding:12px"><div style="display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px"><i style="flex:6;background:var(--work)"></i><i style="flex:1.2;background:var(--brk)"></i><i style="flex:2.8;background:var(--work)"></i></div><div class="mono" style="display:flex;justify-content:space-between;font-size:11px;margin-top:8px;color:var(--muted)"><span>Work 7h 04m</span><span>Brk 38m</span></div></div>`;
+  document.getElementById('visSafe').innerHTML = `<div style="display:flex;gap:8px;align-items:center"><span class="mono" style="padding:10px 14px;border-radius:14px;background:var(--s2);font-weight:700;font-size:15px">4 + 7 = ?</span><span style="padding:10px 14px;border-radius:14px;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:13px">JSON Backup</span></div>`;
+}
+
+/* -------- BOOT -------- */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('toplogo').innerHTML = brandSvg(28);
+  document.getElementById('heroPhone').innerHTML = px10a(appMainHtml(makeState('work'), false));
+  renderConceptArt();
+  renderAssets();
+  buildGallery();
+  renderLive();
+  setInterval(tickLive, 1000);
+});
+</script>
+</body>
+</html>
