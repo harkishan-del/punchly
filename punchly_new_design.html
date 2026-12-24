@@ -856,22 +856,13 @@ body.focusMode {
 .punchApp {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#d9efff, #f1faff 27%, #fff6e4 39%, white 49%);
+  isolation: isolate;
+  --night: 0%;
   display: flex;
   flex-direction: column;
   letter-spacing: -0.01em;
   font: 500 16px/1.4 var(--body);
   --paper: #fff;
-}
-.mode-break {
-  background: linear-gradient(#e8e6ff, #f3f1ff 29%, #fff2dc 40%, white 49%);
-}
-.mode-out {
-  background: linear-gradient(#ffe5ce, #fff2db 31%, #ffdfad 40%, white 49%);
-}
-.mode-week,
-.mode-month {
-  background: linear-gradient(#def2ff, #f2faff 32%, #f6fafc 54%);
 }
 .mode-pref {
   background: linear-gradient(#e5f4ff, #f4f8fc 40%);
@@ -883,7 +874,7 @@ body.focusMode {
   justify-content: space-between;
   font-size: 15px;
   font-weight: 750;
-  color: #3a4c5e;
+  color: color-mix(in srgb, #f4f5ff var(--night), #3a4c5e);
   padding: 4px 29px 0 31px;
   height: 40px;
 }
@@ -936,6 +927,7 @@ body.focusMode {
   flex: none;
 }
 .appHead .brand {
+  color: color-mix(in srgb, #f4f5ff var(--night), var(--ink));
   font-size: 26px;
   gap: 6px;
 }
@@ -958,7 +950,7 @@ body.focusMode {
   border: 0;
   width: 39px;
   height: 39px;
-  color: #526b81;
+  color: color-mix(in srgb, #f4f5ff var(--night), #526b81);
 }
 .stepBtn svg {
   width: 19px;
@@ -979,7 +971,7 @@ body.focusMode {
   gap: 9px;
   font-size: 16px;
   font-weight: 660;
-  color: #435e75;
+  color: color-mix(in srgb, #f4f5ff var(--night), #435e75);
 }
 .pickName {
   line-height: 38px;
@@ -1029,7 +1021,7 @@ body.focusMode {
 .statePill.past,
 .statePill.out,
 .statePill.ready {
-  background: #ffffffa6;
+  background: color-mix(in srgb, #fffffff0 var(--night), #ffffffa6);
   color: #546a7c;
 }
 .statePill.past i,
@@ -1049,6 +1041,7 @@ body.focusMode {
   letter-spacing: -0.032em;
   margin: 8px auto 0;
   z-index: 1;
+  color: color-mix(in srgb, #f4f5ff var(--night), var(--ink));
 }
 .digits i {
   font-size: 0.87em;
@@ -1059,12 +1052,21 @@ body.focusMode {
   font-weight: 530;
 }
 .digits span:last-child {
-  color: #6f8699;
+  color: color-mix(in srgb, #b4bbe0 var(--night), #6f8699);
 }
 .timerNote {
-  color: #576d7e;
+  color: color-mix(in srgb, #dfe2f7 var(--night), #576d7e);
   font-size: 14px;
   line-height: 1.2;
+}
+.stars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 340px;
+  z-index: -1;
+  pointer-events: none;
 }
 .valley {
   width: 100%;
@@ -1936,9 +1938,6 @@ body.focusMode {
   padding: 19px;
   color: #286c56;
 }
-.explainer p {
-  margin: 5px 0 19px;
-}
 .timeBand {
   display: flex;
   gap: 3px;
@@ -2323,39 +2322,161 @@ const sunrise = (x, y, s) =>
 const sunny = ['#c8def4', '#a4cbe7', '#a3d6bb', '#a4d68c', '#c6e990', '#8ccc99', '#70bd9e'];
 const warm = ['#f3d1c3', '#deb1a5', '#d5c09c', '#c9ce8a', '#f2dd85', '#aecb87', '#85bb8a'];
 const lavender = ['#d7d7fb', '#b6bee6', '#a8cfdb', '#a1d4b8', '#d2e8aa', '#9cd5b0', '#75c3a4'];
-function valley(state = 'work', still = false) {
-  const late = state === 'out',
-    rest = state === 'break',
-    c = late ? warm : rest ? lavender : sunny;
-  const basket = late
-    ? balloon(356, 44, 0.29)
-    : rest
-      ? balloon(310, 26, 0.43, '#958aed', '#7973e4', '#b4a3fc')
-      : balloon(324, 19, 0.45);
+/* Living sky: the shift as a picture. Dawn at punch-in, sunset at the goal, night in overtime.
+   Mirrors lib/widgets/living_sky.dart. */
+const SUNSET_HOLD = 15 * 60000;
+const clamp01 = (n) => Math.min(1, Math.max(0, n));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mixHex = (a, b, t) =>
+  '#' +
+  [1, 3, 5]
+    .map((i) =>
+      Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+function skyOf(s, d) {
+  const sky = (progress, rest = 0, night = 0, history = 0) => ({ progress, rest, night, history });
+  if (s.tab !== 'day') return sky(0.5, 0, 0, 1);
+  if (s.cursor !== s.date) return sky(1);
+  if (!d.ev.length) return sky(-0.1);
+  const goal = Math.max(1, Math.round(s.target * H));
+  if (d.work >= goal + SUNSET_HOLD) return sky(1, 0, 1);
+  if (d.status === 'out') return sky(1);
+  return sky(Math.min(240, Math.floor((d.work / goal) * 240)) / 240, d.status === 'break' ? 1 : 0);
+}
+const sameSky = (a, b) => Object.keys(a).every((k) => a[k] === b[k]);
+const mixSky = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, lerp(a[k], b[k], t)]));
+const dawnOf = (sky) => clamp01(1 - sky.progress / 0.15);
+const duskOf = (sky) => clamp01((sky.progress - 0.65) / 0.35);
+
+/* Colors, and how far below the status bar each one sits. */
+const backdrops = {
+  dawn: [['#dde6ff', '#fff0ea', '#ffdcc2', '#ffffff'], [0, 235, 338, 414]],
+  day: [['#d9efff', '#f1faff', '#fff6e4', '#ffffff'], [0, 228, 329, 414]],
+  dusk: [['#ffd9c2', '#ffeed2', '#ffd299', '#ffffff'], [0, 250, 338, 414]],
+  rest: [['#e8e6ff', '#f3f1ff', '#fff2dc', '#ffffff'], [0, 245, 338, 414]],
+  plain: [['#def2ff', '#f2faff', '#f6fafc', '#ffffff'], [0, 270, 456, 473]],
+  night: [['#1d2850', '#3a4577', '#6b6a9d', '#ffffff'], [0, 235, 400, 480]],
+};
+const STATUS_BAR = 40;
+function backdrop(sky) {
+  const [colors, stops] = [
+    ['dawn', dawnOf(sky)],
+    ['dusk', duskOf(sky)],
+    ['rest', sky.rest * 0.85],
+    ['night', sky.night],
+    ['plain', sky.history],
+  ].reduce(
+    ([c, y], [name, t]) => [
+      c.map((v, i) => mixHex(v, backdrops[name][0][i], t)),
+      y.map((v, i) => lerp(v, backdrops[name][1][i], t)),
+    ],
+    backdrops.day,
+  );
+  return `linear-gradient(${colors.map((c, i) => c + ' ' + (i ? (stops[i] + STATUS_BAR).toFixed(1) : 0) + 'px').join(', ')})`;
+}
+const starGlow = (sky) => sky.night * (1 - sky.history);
+const stars = (() => {
+  const rand = seedRand(11);
+  return many(54, () => {
+    const x = rand() * 400,
+      y = (rand() * 300 * (300 + STATUS_BAR)) / 300;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + rand() * 0.9).toFixed(2)}" opacity="${(0.3 + rand() * 0.6).toFixed(2)}"/>`;
+  });
+})();
+
+/* Sun and moon. The valley is stretched to 400 x 161, so x is scaled back to keep them round. */
+const ROUND = 161 / 185 / (400 / 420);
+function celestial(sky) {
+  const p = sky.progress,
+    dusk = duskOf(sky),
+    halo = 1 - 0.45 * sky.rest;
+  const at = (x, y, s, art) => `<g transform="translate(${x} ${y}) scale(${s * ROUND} ${s})">${art}</g>`;
+  const [x, y] = p < 0 ? [94, 94 - p * 400] : [94 + 224 * p, 94 - 30 * Math.sin(Math.PI * p)];
+  const sun = at(
+    x,
+    y + 80 * sky.night,
+    lerp(0.71, 0.86, dusk),
+    `<circle r="91" fill="#fff3b0" opacity="${0.23 * halo}"/><circle r="66" fill="#ffeb98" opacity="${0.28 * halo}"/><circle r="45" fill="${mixHex('#ffce65', '#ffab5e', dusk)}"/>`,
+  );
+  const moon = at(
+    94,
+    140 - 84 * sky.night,
+    1,
+    `<circle r="36.1" fill="#dfe3ff" opacity="${0.1 * sky.night}"/><path d="M16.48 9.45A19 19 0 1 1 .55-18.99A16.34 16.34 0 0 0 16.48 9.45Z" fill="#fff3cf"/>`,
+  );
+  return (sky.night < 1 ? sun : '') + (sky.night > 0 ? moon : '');
+}
+/* Hill colors: a touch of warmth at dawn, full at sunset, softer on a break. */
+function hillTones(sky) {
+  const warmth = Math.max(dawnOf(sky) * 0.35, duskOf(sky));
+  return sunny.map((c, i) => mixHex(mixHex(c, warm[i], warmth), lavender[i], sky.rest * 0.85));
+}
+/* Tints the hills toward navy without touching their transparency. */
+function nightTint(sky) {
+  const k = 0.62 * sky.night;
+  return [35, 44, 92]
+    .map((v, i) => [0, 1, 2].map((j) => (i === j ? 1 - k : 0)).join(' ') + ' 0 ' + (v / 255) * k)
+    .concat('0 0 0 1 0')
+    .join(' ');
+}
+/* The balloon drifts off toward the right ridge as the shift goes by. */
+function balloonAt(sky) {
+  const away = clamp01(sky.progress);
+  return `translate(${324 + 32 * away} ${19 + 25 * away}) scale(${0.45 * (1 - 0.36 * away)})`;
+}
+let valleys = 0;
+function valley(sky) {
+  const c = hillTones(sky),
+    tint = 'night-tint-' + ++valleys;
+  const hill = (tone, d) => `<path data-tone="${tone}" d="${d}" fill="${c[tone]}"/>`;
   return svg(
     420,
     185,
-    `
- ${sunrise(late ? 202 : 94, late ? 110 : 94, late ? 0.93 : 0.71)}
+    `<defs><filter id="${tint}" x="0" y="0" width="420" height="185" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix values="${nightTint(sky)}"/></filter></defs>
+ <g class="celestial">${celestial(sky)}</g>
+ <g class="hills" data-tint="url(#${tint})" ${sky.night ? `filter="url(#${tint})"` : ''}>
  ${cloud(0, 43, 0.46, 0.85)}${cloud(134, 66, 0.31, 0.8)}${cloud(346, 51, 0.57, 0.9)}
- ${flock(239, 58, 0.48)}${basket}
- <path d="M-10 98L44 73Q49 71 55 76L92 94 130 83 194 110 279 71Q284 68 289 71L329 90 389 66 430 88V192H-10" fill="${c[0]}"/>
- <path d="M-10 96Q41 82 117 108L187 93Q209 87 233 99L285 115 380 86 430 92V190H-10" fill="${c[1]}"/>
- <path d="M-10 121Q29 91 105 109Q205 137 273 109T428 97V190H-10" fill="${c[2]}"/>
+ ${flock(239, 58, 0.48)}
+ ${hill(0, 'M-10 98L44 73Q49 71 55 76L92 94 130 83 194 110 279 71Q284 68 289 71L329 90 389 66 430 88V192H-10')}
+ ${hill(1, 'M-10 96Q41 82 117 108L187 93Q209 87 233 99L285 115 380 86 430 92V190H-10')}
+ ${hill(2, 'M-10 121Q29 91 105 109Q205 137 273 109T428 97V190H-10')}
  ${tree(64, 134, 0.44)}${tree(75, 135, 0.34)}${tree(358, 124, 0.36)}${tree(367, 125, 0.29)}
- <path d="M-10 110Q48 102 145 137T429 115V200H-10" fill="${c[3]}"/>
- <path d="M-10 162Q20 146 195 133T430 102V198H-10" fill="${c[4]}"/>
+ ${hill(3, 'M-10 110Q48 102 145 137T429 115V200H-10')}
+ ${hill(4, 'M-10 162Q20 146 195 133T430 102V198H-10')}
  ${tree(310, 128, 0.36)}${tree(324, 125, 0.49)}${cottage(265, 103, 0.44)}
- <path d="M-2 178Q99 161 204 146T425 107V190H-2" fill="${c[3]}"/>
+ ${hill(3, 'M-2 178Q99 161 204 146T425 107V190H-2')}
  <path d="M276 129C218 132 173 135 212 139S272 149 222 157S181 169 208 189H143C127 171 160 160 209 155S237 144 199 141S184 132 276 129" fill="#fff2bb"/>
- <path d="M-5 127Q43 119 171 185L-5 188ZM428 123Q374 124 238 185H428Z" fill="${c[5]}"/>
+ ${hill(5, 'M-5 127Q43 119 171 185L-5 188ZM428 123Q374 124 238 185H428Z')}
  ${tree(22, 168, 0.84, '#64ac90', '#88c58b') + tree(45, 164, 0.59)}
- <path d="M-6 140Q51 135 105 193H-6ZM430 140Q361 129 319 194H430Z" fill="${c[6]}"/>
+ ${hill(6, 'M-6 140Q51 135 105 193H-6ZM430 140Q361 129 319 194H430Z')}
  ${flowers(16, 153, 103, 32, 32, 0.69) + flowers(308, 149, 115, 40, 30, 0.7)}
  ${blossom(73, 158, 0.71) + blossom(349, 156, 0.54, true) + blossom(386, 146, 0.91)}
+ </g>
+ <g class="lamps" opacity="${sky.night}">${[290.5, 298].map((x) => `<circle cx="${x + 2}" cy="123" r="8" fill="#ffd98a" opacity=".22"/><rect x="${x}" y="120.6" width="4" height="4.8" fill="#ffdf8e"/>`).join('')}</g>
+ <g class="away" transform="${balloonAt(sky)}">${balloon(0, 0, 1)}</g>
  `,
-    `class="valley ${still ? 'still' : ''}" preserveAspectRatio="none"`,
+    'class="valley" preserveAspectRatio="none"',
   );
+}
+const skyStyle = (sky) => `background:${backdrop(sky)};--night:${(sky.night * 100).toFixed(1)}%`;
+/* Repaints a rendered phone in place, so the balloon keeps floating while the light changes. */
+function paintSky(root, sky) {
+  root.style.cssText = skyStyle(sky);
+  $('.stars', root).style.opacity = starGlow(sky);
+  const art = $('.valley', root);
+  if (!art) return;
+  $('.celestial', art).innerHTML = celestial(sky);
+  const c = hillTones(sky);
+  $$('[data-tone]', art).forEach((el) => el.setAttribute('fill', c[el.dataset.tone]));
+  $('feColorMatrix', art).setAttribute('values', nightTint(sky));
+  const hills = $('.hills', art);
+  if (sky.night) hills.setAttribute('filter', hills.dataset.tint);
+  else hills.removeAttribute('filter');
+  $('.lamps', art).setAttribute('opacity', sky.night);
+  $('.away', art).setAttribute('transform', balloonAt(sky));
 }
 function vista() {
   return svg(
@@ -2445,7 +2566,7 @@ function sample(preset = 'work') {
   const date = '2026-06-19';
   const now = +dateOf(
     date,
-    { out: '17:20:00', ready: '08:29:00', break: '12:48:12', work: '14:18:26' }[chosen],
+    { out: '17:20:00', ready: '08:29:00', break: '12:48:12', work: '14:18:26', night: '17:52:40' }[chosen],
   );
   const events = [];
   function add(d, type, minute, sec = 0) {
@@ -2605,7 +2726,7 @@ function dayHero(s, d, now) {
    ${pill(status, k)}
    <div class="digits" data-timer aria-label="${label}">${digits(isBreak ? now - d.ev.at(-1).t : d.work)}</div>
    <div class="timerNote">${empty ? 'Ready when you are' : isBreak ? duration(d.work) + ' worked today' : current && d.status === 'work' ? 'Punched in at ' + timeAt(d.ev.filter((x) => x.type === 'in').at(-1).t) : 'Total time worked'}</div>
-   ${valley(k === 'past' ? 'out' : k)}
+   ${valley(skyOf(s, d))}
  </div>`;
 }
 function dayActions(s, d) {
@@ -2618,10 +2739,20 @@ function dayActions(s, d) {
     return `<div class="pair">${btn('stamp:break_end', ic('play', 20) + 'End break', 'major mint') + btn('stamp:out', ic('log-out', 20) + 'Punch out', 'major outline')}</div>`;
   return btn('stamp:in', ic('log-in') + 'Punch in', 'major wide apricot');
 }
+/* When the goal will be reached if work continues from now without a break.
+   Empty when off the clock, already there, or when it would fall after midnight. */
+function goalReachedAt(s, d) {
+  const left = Math.round(s.target * H) - d.work;
+  if (s.cursor !== s.date || !['work', 'break'].includes(d.status) || left <= 0) return null;
+  const now = d.parts.at(-1)?.to ?? clock(s),
+    at = Math.ceil((now + left) / M) * M;
+  return keyOf(at) === keyOf(now) ? at : null;
+}
 function goalContent(s, d) {
   const hit = d.work >= H * s.target,
+    at = goalReachedAt(s, d),
     portion = Math.min(100, (d.work / (H * s.target)) * 100);
-  return `<span class="goalLine"><b>${hit ? ic('circle-check', 17) + 'Goal reached' : 'Daily goal'}</b><span>${duration(d.work)} <small> / ${targetTxt(s.target)}</small> ${ic('chevron-right', 15)}</span></span><span class="track"><i style="width:${portion}%" class="${hit ? 'hit' : ''}"></i></span><span class="goalSub"><span>${ic('coffee', 15)} ${compact(d.brk)} break</span><span>${hit ? compact(d.work - H * s.target) + ' over goal' : compact(Math.ceil((H * s.target - d.work) / M) * M) + ' left'}</span></span>`;
+  return `<span class="goalLine"><b>${hit ? ic('circle-check', 17) + 'Goal reached' : at ? 'Goal at ' + timeAt(at) : 'Daily goal'}</b><span>${duration(d.work)} <small> / ${targetTxt(s.target)}</small> ${ic('chevron-right', 15)}</span></span><span class="track"><i style="width:${portion}%" class="${hit ? 'hit' : ''}"></i></span><span class="goalSub"><span>${ic('coffee', 15)} ${compact(d.brk)} break</span><span>${hit ? compact(d.work - H * s.target) + ' over goal' : compact(Math.ceil((H * s.target - d.work) / M) * M) + ' left'}</span></span>`;
 }
 function eventRow(e) {
   const [name, icon, color] = types[e.type];
@@ -2703,8 +2834,9 @@ function nav(s) {
 function app(s) {
   const d = compute(s, s.cursor),
     settings = s.tab === 'settings';
-  const mode = settings ? 'pref' : s.tab === 'day' ? (s.cursor === s.date ? d.status : 'out') : s.tab;
-  return `<div class="punchApp mode-${mode}">
+  const sky = settings ? null : skyOf(s, d);
+  return `<div class="punchApp ${settings ? 'mode-pref' : ''}" ${sky ? `style="${skyStyle(sky)}"` : ''}>
+  ${sky ? svg(400, 340, `<g fill="#fff">${stars}</g>`, `class="stars" style="opacity:${starGlow(sky)}"`) : ''}
   ${deviceBar(s)}
   <div class="appInside" ${s.sheet ? 'inert' : ''}>
     ${settings ? settingsPage(s) : appHead(s.tab)}
@@ -2737,9 +2869,8 @@ function settingsPage(s) {
    ${pref('export', 'file-down', 'Export data', 'Download a Punchly JSON file')}
    ${pref('import', 'file-up', 'Import data', 'Restore from a JSON backup', 'lilac')}
   </div>
-  <h2>Privacy & storage</h2>
+  <h2>Storage</h2>
   <div class="prefGroup">
-   ${pref('privacy', 'shield-check', 'How data is handled', 'Storage, files, and sharing', 'mint')}
    ${pref('guard:backup', 'folder-x', 'Delete backup', 'Keep the current time stamps', 'rose')}
    ${pref('guard:clear', 'trash-2', 'Clear all data', 'Remove every time stamp', 'rose')}
   </div>
@@ -2847,12 +2978,6 @@ function overlay(s) {
         titleRow('Go to date') +
         `<form data-form="jump">${field('Choose a day', `<input type="date" name="date" value="${s.cursor}" max="${s.date}" required>`)}${alertMsg()}<button type="submit" class="major apricot wide">Show ${s.tab}</button>${btn('today', 'Go to today', 'linkNeutral')}</form>`;
       break;
-    case 'privacy':
-      html =
-        titleRow('Your data') +
-        `<div class="explainer"><b>In the Android app</b><p>Stamps and your daily goal are saved on the device. A separate backup in Download/Punchly can remain after uninstalling.</p><b>In this preview</b><p>All changes and automatic backups live in this browser tab. A refresh discards them. The browser can’t change the Android app or its backup.</p><b>When you export</b><p>JSON files include exact timestamps. Summary images show totals. Only share them with people you trust.</p></div>` +
-        btn('dismiss', 'Got it', 'major sky wide');
-      break;
     case 'backup':
       html =
         titleRow('Automatic backup') +
@@ -2880,12 +3005,39 @@ function overlay(s) {
 
 /* Input handling: one active phone, gallery handsets are inert snapshots. */
 const frame = $('#liveFrame');
+/* The live phone eases between skies. Gallery handsets are drawn once with their final sky. */
+let shownSky = null,
+  targetSky = null,
+  skyFrame = 0;
+function easeSky() {
+  const root = $('.punchApp', frame);
+  if (S.tab === 'settings') return cancelAnimationFrame(skyFrame);
+  const next = skyOf(S, compute(S, S.cursor));
+  cancelAnimationFrame(skyFrame);
+  targetSky = next;
+  const from = shownSky;
+  if (!from || sameSky(from, next) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    shownSky = next;
+    return paintSky(root, next);
+  }
+  paintSky(root, from);
+  let began = null;
+  const step = (t) => {
+    began ??= t;
+    const k = Math.min(1, (t - began) / 900);
+    shownSky = k === 1 ? next : mixSky(from, next, k * k * (3 - 2 * k));
+    paintSky(root, shownSky);
+    if (k < 1) skyFrame = requestAnimationFrame(step);
+  };
+  skyFrame = requestAnimationFrame(step);
+}
 function pulse() {
   const d = compute(S);
   $$('[data-clock]', frame).forEach((x) => (x.textContent = timeAt(clock(S)).split(' ')[0]));
   if (S.tab === 'day' && S.cursor === S.date && $('.digits', frame)) {
     $('[data-timer]', frame).innerHTML = digits(d.status === 'break' ? clock(S) - d.ev.at(-1).t : d.work);
     $('.goal', frame).innerHTML = goalContent(S, d);
+    if (!sameSky(targetSky, skyOf(S, d))) easeSky();
   }
   if ((S.tab === 'month' || S.tab === 'week') && !S.sheet && Math.floor(clock(S) / M) !== S.lastMinute) {
     S.lastMinute = Math.floor(clock(S) / M);
@@ -2908,6 +3060,7 @@ function render(keepScroll = false) {
   const y = keepScroll ? $('.scrollView', frame)?.scrollTop || 0 : 0;
   $('.surface', frame).innerHTML = app(S);
   $('.scrollView', frame).scrollTop = y;
+  easeSky();
   const state = compute(S).status;
   $$('.states button').forEach((b) => b.setAttribute('aria-pressed', state === b.dataset.preset));
   $('#live').dataset.scene = state;
@@ -2922,7 +3075,7 @@ function notice(text, undo = null) {
       revert = null;
       el.innerHTML = '';
     },
-    undo ? 6300 : 3100,
+    undo ? 3000 : 2000,
   );
 }
 function change(text, fn, keep = true) {
@@ -3056,7 +3209,6 @@ function run(act) {
       changed();
       render(true);
       break;
-    case 'privacy':
     case 'backup':
     case 'detail':
     case 'summary':
@@ -3307,6 +3459,7 @@ const flows = [
     ['On the clock', 'work'],
     ['On break', 'break'],
     ['Goal reached', 'out'],
+    ['Overtime at night', 'night'],
   ],
   [
     'History',
@@ -3331,12 +3484,11 @@ const flows = [
     ['Restore preview', 'restore'],
     ['Invalid file', 'error'],
     ['Clear stamps', 'guard'],
-    ['Privacy', 'privacy'],
   ],
 ];
 const demos = flows.flatMap((f) => f.slice(1));
 function example(key) {
-  const base = ['ready', 'work', 'break', 'out', 'empty'].includes(key) ? key : 'work';
+  const base = ['ready', 'work', 'break', 'out', 'night', 'empty'].includes(key) ? key : 'work';
   const s = sample(base);
   if (key === 'past') s.cursor = jump(s.date, -1);
   if (['week', 'month', 'settings'].includes(key)) s.tab = key;
@@ -3351,7 +3503,7 @@ function example(key) {
     if (key === 'invalid')
       Object.assign(s.sheet, { time: '18:00', sec: 0, error: 'Choose a time that has already passed.' });
   }
-  if (['guard', 'goal', 'backup', 'restore', 'error', 'privacy'].includes(key)) {
+  if (['guard', 'goal', 'backup', 'restore', 'error'].includes(key)) {
     s.tab = 'settings';
     s.sheet = {
       view: key,
