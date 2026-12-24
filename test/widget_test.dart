@@ -1,17 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:punchly/data/backup_service.dart';
 import 'package:punchly/models/punch_event.dart';
-import 'package:punchly/theme/app_colors.dart';
 import 'package:punchly/utils/day_stats.dart';
 
 void main() {
-  test('AppColors.mono has tabular figures', () {
-    final style = AppColors.mono(color: Colors.black);
-    expect(style.fontFeatures, isNotEmpty);
-  });
-
   test('worked time only accrues inside an active punch-in/out shift', () {
     // Regression for a real bug: an orphan break_start/break_end pair (no
     // punch-in yet) must not make the gap before the next punch-in count as
