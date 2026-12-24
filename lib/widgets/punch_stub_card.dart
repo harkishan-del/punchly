@@ -5,6 +5,7 @@ import '../theme/daylight.dart';
 import '../utils/day_stats.dart';
 import '../utils/report.dart';
 import 'big_duration.dart';
+import 'living_sky.dart';
 
 class DayHero extends StatelessWidget {
   final DayStats stats;
@@ -48,7 +49,7 @@ class DayHero extends StatelessWidget {
                 ? const Color(0xffe0f9ea)
                 : onBreak
                 ? const Color(0xfffdf1d8)
-                : const Color(0xa6ffffff),
+                : SkyScope.ink(context, const Color(0xa6ffffff), night: const Color(0xf0ffffff)),
             border: Border.all(color: const Color(0xadffffff)),
             borderRadius: BorderRadius.circular(40),
           ),
@@ -78,7 +79,11 @@ class DayHero extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         BigDuration(duration),
-        Text(subtitle, style: type(14, color: const Color(0xff576d7e), height: 1.2)),
+        Text(subtitle, style: type(
+            14,
+            color: SkyScope.ink(context, const Color(0xff576d7e), night: const Color(0xffdfe2f7)),
+            height: 1.2,
+          )),
         const SizedBox(height: 114),
       ],
     );
@@ -149,10 +154,9 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
   );
 }
 
-/// The foreground balloon has its own layer. Only its transform changes each frame.
+/// The hills under the living sky. The foreground balloon has its own layer: only its transform changes each frame.
 class Valley extends StatefulWidget {
-  final String scene;
-  const Valley(this.scene, {super.key});
+  const Valley({super.key});
   @override
   State<Valley> createState() => _ValleyState();
 }
@@ -180,17 +184,50 @@ class _ValleyState extends State<Valley> with SingleTickerProviderStateMixin {
     Widget layer(String name) => RepaintBoundary(
       child: SvgPicture.asset('assets/art/$name.svg', fit: BoxFit.fill, excludeFromSemantics: true),
     );
+    final sky = SkyScope.maybeOf(context) ?? ShiftSky.sunset;
+    // Same drawing in three palettes, so stacking them blends the light on the hills.
+    Widget hills = Stack(
+      fit: StackFit.expand,
+      children: [
+        layer('work'),
+        if (sky.warmth > 0) Opacity(opacity: sky.warmth, child: layer('out')),
+        if (sky.rest > 0) Opacity(opacity: sky.rest * .85, child: layer('break')),
+      ],
+    );
+    if (sky.night > 0) {
+      hills = ColorFiltered(
+        colorFilter: ColorFilter.mode(const Color(0xff232c5c).withValues(alpha: .62 * sky.night), BlendMode.srcATop),
+        child: hills,
+      );
+    }
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          layer(widget.scene),
-          AnimatedBuilder(
-            animation: drift,
-            child: layer('${widget.scene}-balloon'),
-            builder: (context, child) {
-              final t = Curves.easeInOut.transform(drift.value);
-              return Transform.translate(offset: Offset(.88 * t, -3.13 * t), child: child);
+          CustomPaint(painter: CelestialPainter(sky)),
+          hills,
+          CustomPaint(painter: WindowLightPainter(sky.night)),
+          LayoutBuilder(
+            builder: (context, box) {
+              // The balloon drifts off toward the right ridge as the shift goes by.
+              final away = sky.progress.clamp(0.0, 1.0), scale = 1 - .36 * away;
+              final sx = box.maxWidth / CelestialPainter.artwork.width;
+              final sy = box.maxHeight / CelestialPainter.artwork.height;
+              return Transform(
+                transform: Matrix4.translationValues(
+                  (324 + 32 * away - 324 * scale) * sx,
+                  (19 + 25 * away - 19 * scale) * sy,
+                  0,
+                )..multiply(Matrix4.diagonal3Values(scale, scale, 1)),
+                child: AnimatedBuilder(
+                  animation: drift,
+                  child: layer('work-balloon'),
+                  builder: (context, child) {
+                    final t = Curves.easeInOut.transform(drift.value);
+                    return Transform.translate(offset: Offset(.88 * t, -3.13 * t), child: child);
+                  },
+                ),
+              );
             },
           ),
         ],

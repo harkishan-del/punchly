@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'controls.dart';
+import 'living_sky.dart';
 import '../theme/daylight.dart';
 
 class NavRow extends StatelessWidget {
@@ -23,7 +24,15 @@ class NavRow extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        round('chevron-left', 'Previous', () => move(-1), size: 39, iconSize: 19, fill: Colors.transparent),
+        round(
+          'chevron-left',
+          'Previous',
+          () => move(-1),
+          size: 39,
+          iconSize: 19,
+          fill: Colors.transparent,
+          color: SkyScope.ink(context, muted),
+        ),
         Flexible(
           child: Press(
             onTap: () async {
@@ -34,7 +43,7 @@ class NavRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               child: Text(
                 title,
-                style: type(16, weight: 660, spacing: -.32, color: const Color(0xff435e75)),
+                style: type(16, weight: 660, spacing: -.32, color: SkyScope.ink(context, const Color(0xff435e75))),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -47,6 +56,7 @@ class NavRow extends StatelessWidget {
           size: 39,
           iconSize: 19,
           fill: Colors.transparent,
+          color: SkyScope.ink(context, muted),
         ),
       ],
     ),

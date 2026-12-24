@@ -13,6 +13,18 @@ String brief(int ms) => ms < hour ? '${ms ~/ 60000}m' : hm(ms);
 String goalTime(double n) => n % 1 == 0 ? '${n.toInt()}h' : hm((n * hour).round());
 String clockLabel(int ms, {bool seconds = false}) =>
     DateFormat(seconds ? 'h:mm:ss a' : 'h:mm a', 'en_US').format(DateTime.fromMillisecondsSinceEpoch(ms));
+
+/// When today's goal will be reached if work continues from now without a break.
+/// Null when off the clock, already there, or when it would fall after midnight, where the day's total restarts.
+DateTime? goalReachedAt(DayStats stats, double target) {
+  final left = (target * hour).round() - stats.worked;
+  if (stats.state == DayState.out || left <= 0) return null;
+  // Count from the moment the totals were taken, so the minute shown doesn't flicker between ticks.
+  final now = stats.segs.isEmpty ? DateTime.now().millisecondsSinceEpoch : stats.segs.last.end;
+  final at = DateTime.fromMillisecondsSinceEpoch(((now + left) / 60000).ceil() * 60000);
+  return isSameDay(at, DateTime.fromMillisecondsSinceEpoch(now)) ? at : null;
+}
+
 DateTime firstOf(DateTime d, [int offset = 0]) => DateTime(d.year, d.month + offset);
 
 class Report {

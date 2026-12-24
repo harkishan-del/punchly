@@ -53,6 +53,8 @@ class _SummarySheetState extends State<SummarySheet> {
       messenger.showSnackBar(
         SnackBar(
           content: const Text('Saved to Download/Punchly'),
+          duration: const Duration(seconds: 3),
+          persist: false,
           action: SnackBarAction(
             label: 'Share',
             onPressed: () {

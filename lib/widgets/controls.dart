@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/daylight.dart';
 import '../models/punch_event.dart';
+import 'living_sky.dart';
 
 extension StampUI on PunchType {
   String get nameOnCard => switch (this) {
@@ -30,7 +31,10 @@ class Brand extends StatelessWidget {
     children: [
       SvgPicture.asset('assets/art/sun.svg', width: 33, height: 33),
       const SizedBox(width: 6),
-      Text('Punchly', style: type(26, weight: 800, display: true, height: 1)),
+      Text(
+        'Punchly',
+        style: type(26, weight: 800, display: true, height: 1, color: SkyScope.ink(context, ink)),
+      ),
     ],
   );
 }
@@ -186,7 +190,8 @@ void tell(BuildContext context, String message, {VoidCallback? undo, bool error 
           Expanded(child: Text(message)),
         ],
       ),
-      duration: Duration(seconds: undo != null ? 6 : 3),
+      duration: Duration(seconds: undo != null ? 3 : 2),
+      persist: false,
       action: undo == null ? null : SnackBarAction(label: 'Undo', onPressed: undo),
     ),
   );

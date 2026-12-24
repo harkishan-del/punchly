@@ -125,7 +125,7 @@ void main() {
       await hit(t, 'Month');
       expect(find.text('Daily average'), findsOneWidget);
       await hit(t, 'Day');
-      await hit(t, 'Daily goal');
+      await hit(t, '  / 8h');
       await hit(t, '7.5h');
       await hit(t, 'Save goal');
       expect(data.targetHours, 7.5);
@@ -135,9 +135,7 @@ void main() {
       await t.tap(find.bySemanticsLabel('Settings').first);
       await wait(t);
       expect(find.text('Automatic backup'), findsOneWidget);
-      await hit(t, 'How data is handled');
-      expect(find.text('On this device'), findsOneWidget);
-      await hit(t, 'Got it');
+      expect(find.text('How data is handled'), findsNothing);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox.shrink());
       await wait(t);

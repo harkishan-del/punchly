@@ -12,6 +12,7 @@ import '../widgets/add_stamp_sheet.dart';
 import '../widgets/controls.dart';
 import '../widgets/day_view.dart';
 import '../widgets/goal_sheet.dart';
+import '../widgets/living_sky.dart';
 import '../widgets/nav_row.dart';
 import '../widgets/summary_sheet.dart';
 import '../widgets/view_tabs.dart';
@@ -140,21 +141,6 @@ class _PunchCardScreenState extends State<PunchCardScreen> {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SettingsScreen(store: store)));
   }
 
-  LinearGradient sky(String scene) {
-    final (colors, stops) = switch (scene) {
-      'break' => ([0xffe8e6ff, 0xfff3f1ff, 0xfffff2dc, 0xffffffff], [0.0, .29, .40, .49]),
-      'out' => ([0xffffe5ce, 0xfffff2db, 0xffffdfad, 0xffffffff], [0.0, .31, .40, .49]),
-      'history' => ([0xffdef2ff, 0xfff2faff, 0xfff6fafc, 0xffffffff], [0.0, .32, .54, .56]),
-      _ => ([0xffd9efff, 0xfff1faff, 0xfffff6e4, 0xffffffff], [0.0, .27, .39, .49]),
-    };
-    return LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: colors.map(Color.new).toList(),
-      stops: stops,
-    );
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
@@ -163,17 +149,7 @@ class _PunchCardScreenState extends State<PunchCardScreen> {
       final today = isSameDay(cursor, now), day = view == PunchView.day, week = view == PunchView.week;
       final stats = computeDayStats(events, cursor);
       final report = day ? null : Report(events, cursor, store.targetHours, week: week);
-      final scene = !day
-          ? 'history'
-          : !today
-          ? 'out'
-          : stats.ev.isEmpty
-          ? 'work'
-          : switch (stats.state) {
-              DayState.work => 'work',
-              DayState.brk => 'break',
-              DayState.out => 'out',
-            };
+      final sky = day ? ShiftSky.of(stats, today: today, target: store.targetHours) : ShiftSky.plain;
       final next = day ? !today : report!.start.isBefore(week ? startOfWeek(now) : firstOf(now));
       final nav = NavRow(
         title: report?.title ?? DateFormat('EEEE, MMM d', 'en_US').format(cursor),
@@ -183,8 +159,8 @@ class _PunchCardScreenState extends State<PunchCardScreen> {
         jump: (d) => setState(() => cursor = d),
       );
       return Scaffold(
-        body: DecoratedBox(
-          decoration: BoxDecoration(gradient: sky(scene)),
+        body: LivingSky(
+          sky: sky,
           child: SafeArea(
             bottom: false,
             child: Center(
@@ -236,7 +212,6 @@ class _PunchCardScreenState extends State<PunchCardScreen> {
                                   nav: nav,
                                   stats: stats,
                                   today: today,
-                                  scene: scene,
                                   target: store.targetHours,
                                   punch: punch,
                                   onToday: () => showDay(now),

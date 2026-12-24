@@ -220,33 +220,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void privacy() => panel<void>(
-    context,
-    Builder(
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          sheetHeader(ctx, 'Your data'),
-          for (final section in {
-            'On this device':
-                'Your time stamps and daily goal are stored locally in Punchly. No account is required.',
-            'Automatic backup':
-                'Download/Punchly holds a separate JSON file that can remain after you uninstall. Clearing stamps does not delete that copy.',
-            'When you share':
-                'JSON exports include exact times. Summary images contain totals only. You choose who receives these files.',
-          }.entries) ...[
-            Text(section.key, style: type(16, weight: 700)),
-            const SizedBox(height: 5),
-            copy(section.value),
-            gap,
-          ],
-          action('Got it', () => Navigator.pop(ctx), tone: Tone.blue),
-        ],
-      ),
-    ),
-  );
-
   Widget row(String icon, String name, String note, Tone tone, VoidCallback tap) => Press(
     onTap: tap,
     child: Container(
@@ -385,15 +358,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               () => run(import),
                             ),
                           ]),
-                          label('Privacy & storage'),
+                          label('Storage'),
                           group([
-                            row(
-                              'shield-check',
-                              'How data is handled',
-                              'Storage, files, and sharing',
-                              Tone.mint,
-                              privacy,
-                            ),
                             row(
                               'folder-x',
                               'Delete backup',

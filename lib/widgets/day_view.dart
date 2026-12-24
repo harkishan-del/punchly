@@ -13,7 +13,6 @@ class DayView extends StatelessWidget {
     required this.nav,
     required this.stats,
     required this.today,
-    required this.scene,
     required this.target,
     required this.punch,
     required this.onToday,
@@ -25,7 +24,6 @@ class DayView extends StatelessWidget {
   final Widget nav;
   final DayStats stats;
   final bool today;
-  final String scene;
   final double target;
   final ValueChanged<PunchType> punch;
   final VoidCallback onToday, onGoal, add;
@@ -51,6 +49,7 @@ class DayView extends StatelessWidget {
 
   Widget goal() {
     final done = stats.worked, limit = (target * hour).round(), hit = done >= limit;
+    final at = today ? goalReachedAt(stats, target) : null;
     final remaining = ((limit - done) / 60000).ceil() * 60000;
     return Press(
       onTap: onGoal,
@@ -64,7 +63,21 @@ class DayView extends StatelessWidget {
             Row(
               children: [
                 if (hit) ...[glyph('circle-check', 17, Tone.mint.foreground), const SizedBox(width: 5)],
-                Expanded(child: Text(hit ? 'Goal reached' : 'Daily goal', style: type(15, weight: 680))),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      hit
+                          ? 'Goal reached'
+                          : at != null
+                          ? 'Goal at ${clockLabel(at.millisecondsSinceEpoch)}'
+                          : 'Daily goal',
+                      style: type(15, weight: 680),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 Text(hm(done), style: type(14.5, weight: 670)),
                 Text('  / ${goalTime(target)}', style: type(14, color: hint, weight: 550)),
                 const SizedBox(width: 6),
@@ -151,7 +164,7 @@ class DayView extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned(left: 0, right: 0, bottom: -19, height: 161, child: Valley(scene)),
+              Positioned(left: 0, right: 0, bottom: -19, height: 161, child: const Valley()),
               DayHero(stats: stats, today: today, nav: nav),
             ],
           ),

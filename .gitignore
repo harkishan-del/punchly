@@ -43,3 +43,25 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android: Gradle caches and files Flutter regenerates
+/android/.gradle/
+/android/.kotlin/
+/android/build/
+/android/captures/
+/android/gradlew
+/android/gradlew.bat
+/android/gradle/wrapper/gradle-wrapper.jar
+/android/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Built apps
+*.apk
+*.aab
+
+# Signing keys and passwords: never commit
+key.properties
+*.jks
+*.keystore
+.env
